@@ -1,0 +1,12 @@
+groups:
+  - name: backup
+    interval: 60s
+    rules:
+      - alert: BackupDiskFull
+        expr: (node_filesystem_avail_bytes{instance="192.168.56.15:9100",mountpoint=~"/backup"} / node_filesystem_size_bytes{instance="192.168.56.15:9100",mountpoint=~"/backup"}) * 100 < 20
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Backup disk space low"
+          description: "Less than 20% free on backup volume: {{ $value | humanize }}%"

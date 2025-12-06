@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infrastructure Metrics Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>🖥️ Infrastructure Metrics Dashboard</h1>
+        
+        <!-- View Toggle Buttons -->
+        <div class="view-toggle">
+            <button class="toggle-btn active" onclick="switchView('local')">📍 Local Server</button>
+            <button class="toggle-btn" onclick="switchView('aggregated')">🌐 All Servers</button>
+        </div>
+        
+        <div id="content">
+            <div class="loading">Loading metrics...</div>
+        </div>
+
+        <button class="refresh-btn" onclick="loadMetrics()">🔄 Refresh Metrics</button>
+        <div class="timestamp" id="timestamp"></div>
+    </div>
+
+    <script>
+        const BACKEND_API = 'http://192.168.56.11:5000/metrics';
+        const BACKEND_ALL_API = 'http://192.168.56.11:5000/metrics/all';
+        const LOCAL_METRICS_API = '/metrics';  // Local frontend server metrics
+        
+        let currentView = 'local';  // 'local' or 'aggregated'
+
+        function switchView(view) {
+            currentView = view;
+            
+            // Update button states
+            document.querySelectorAll('.toggle-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            loadMetrics();
+        }
+
+        function loadMetrics() {
+            const content = document.getElementById('content');
+            content.innerHTML = '<div class="loading">Loading metrics...</div>';
+
+            if (currentView === 'local') {
+                loadLocalMetrics();
+            } else {
+                loadAggregatedMetrics();
+            }
+        }
+
+        function loadLocalMetrics() {
+            const content = document.getElementById('content');
+            
+            // Fetch local frontend server metrics and capture headers in same request
+            fetch(LOCAL_METRICS_API)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    // Capture X-Served-By header from the metrics request itself
+                    const servingServer = response.headers.get('X-Served-By') || 'Unknown';
+                    
+                    return response.json().then(data => {
+                        data.serving_server = servingServer;
+                        return data;
+                    });
+                })
+                .then(data => {
+                    displayLocalMetrics(data);
+                    updateTimestamp();
+                })
+                .catch(error => {
+                    content.innerHTML = `
+                        <div class="error">
+                            <h2>❌ Error Loading Local Metrics</h2>
+                            <p>${error.message}</p>
+                            <p>Make sure the frontend server metrics API is available at ${LOCAL_METRICS_API}</p>
+                        </div>
+                    `;
+                });
+        }
+
+        function loadAggregatedMetrics() {
+            const content = document.getElementById('content');
+            
+            fetch(BACKEND_ALL_API)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    displayAggregatedMetrics(data);
+                    updateTimestamp();
+                })
+                .catch(error => {
+                    content.innerHTML = `
+                        <div class="error">
+                            <h2>❌ Error Loading Aggregated Metrics</h2>
+                            <p>${error.message}</p>
+                            <p>Make sure the backend API is running at ${BACKEND_ALL_API}</p>
+                        </div>
+                    `;
+                });
+        }
+
+        function displayLocalMetrics(data) {
+            const frontend_server = window.location.hostname;
+            const serving_server = data.serving_server || 'Unknown';
+            
+            const html = `
+                <div class="server-info">
+                    <h2>📊 Server Information</h2>
+                    <div style="margin-top: 15px;">
+                        <span class="server-badge">Frontend: ${frontend_server}</span>
+                        <span class="server-badge">Served by: ${serving_server}</span>
+                        <span class="server-badge">This Server: ${data.server.hostname}</span>
+                        <span class="server-badge type-${data.server.server_type || 'frontend'}">${(data.server.server_type || 'frontend').toUpperCase()}</span>
+                    </div>
+                </div>
+
+                <div class="metrics-grid">
+                    ${createMetricCard(data, data.server.hostname)}
+                </div>
+            `;
+
+            document.getElementById('content').innerHTML = html;
+        }
+
+        function displayAggregatedMetrics(data) {
+            if (!data.servers) {
+                document.getElementById('content').innerHTML = `
+                    <div class="error">
+                        <h2>❌ No Server Data Available</h2>
+                        <p>Unable to fetch metrics from servers</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const frontend_server = window.location.hostname;
+            const servers = data.servers;
+            
+            let html = `
+                <div class="server-info">
+                    <h2>🌐 Infrastructure Overview</h2>
+                    <div style="margin-top: 15px;">
+                        <span class="server-badge">Viewing From: ${frontend_server}</span>
+                        <span class="server-badge">Total Servers: ${Object.keys(servers).length}</span>
+                        <span class="server-badge">Healthy: ${Object.values(servers).filter(s => s.status === 'success').length}</span>
+                    </div>
+                </div>
+
+                <div class="aggregated-container">
+            `;
+
+            // Display each server's metrics
+            for (const [serverName, serverData] of Object.entries(servers)) {
+                if (serverData.status === 'error') {
+                    html += `
+                        <div class="server-section error">
+                            <h2>❌ ${serverName.toUpperCase()} - Error</h2>
+                            <p>${serverData.message}</p>
+                        </div>
+                    `;
+                } else {
+                    const serverType = serverData.server?.server_type || serverName;
+                    html += `
+                        <div class="server-section">
+                            <div class="server-header">
+                                <h2>🖥️ ${serverName.toUpperCase()} Server</h2>
+                                <span class="server-badge type-${serverType}">${serverType.toUpperCase()}</span>
+                            </div>
+                            <div class="metrics-grid">
+                                ${createMetricCard(serverData, serverData.server?.hostname || serverName)}
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
+            html += '</div>';
+            document.getElementById('content').innerHTML = html;
+        }
+
+        function createMetricCard(data, hostname) {
+            if (!data || data.status === 'error') {
+                return `<div class="metric-card error">
+                    <h3>❌ Error</h3>
+                    <p>${data?.message || 'Unknown error'}</p>
+                </div>`;
+            }
+
+            return `
+                <div class="metric-card">
+                    <h3>🖥️ System Info</h3>
+                    <div class="metric-item">
+                        <span class="metric-label">Hostname:</span>
+                        <span class="metric-value">${hostname}</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">OS Type:</span>
+                        <span class="metric-value">${data.server?.os?.type || 'N/A'}</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Platform:</span>
+                        <span class="metric-value">${data.server?.os?.platform || 'N/A'}</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Architecture:</span>
+                        <span class="metric-value">${data.server?.os?.architecture || 'N/A'}</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Uptime:</span>
+                        <span class="metric-value">${data.system?.uptime_hours || 'N/A'} hours</span>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <h3>⚡ CPU Metrics</h3>
+                    <div class="metric-item">
+                        <span class="metric-label">CPU Count:</span>
+                        <span class="metric-value">${data.cpu?.count || 'N/A'} cores</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">CPU Usage:</span>
+                        <span class="metric-value">${data.cpu?.usage_percent || 0}%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${data.cpu?.usage_percent || 0}%">
+                            ${data.cpu?.usage_percent || 0}%
+                        </div>
+                    </div>
+                    <div class="metric-item" style="margin-top: 10px;">
+                        <span class="metric-label">Frequency:</span>
+                        <span class="metric-value">${data.cpu?.frequency_mhz || 'N/A'} MHz</span>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <h3>💾 Memory Metrics</h3>
+                    <div class="metric-item">
+                        <span class="metric-label">Total:</span>
+                        <span class="metric-value">${data.memory?.total_gb || 'N/A'} GB</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Used:</span>
+                        <span class="metric-value">${data.memory?.used_gb || 'N/A'} GB</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Available:</span>
+                        <span class="metric-value">${data.memory?.available_gb || 'N/A'} GB</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Usage:</span>
+                        <span class="metric-value">${data.memory?.usage_percent || 0}%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${data.memory?.usage_percent || 0}%">
+                            ${data.memory?.usage_percent || 0}%
+                        </div>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <h3>💿 Disk Metrics</h3>
+                    <div class="metric-item">
+                        <span class="metric-label">Total:</span>
+                        <span class="metric-value">${data.disk?.total_gb || 'N/A'} GB</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Used:</span>
+                        <span class="metric-value">${data.disk?.used_gb || 'N/A'} GB</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Free:</span>
+                        <span class="metric-value">${data.disk?.free_gb || 'N/A'} GB</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Usage:</span>
+                        <span class="metric-value">${data.disk?.usage_percent || 0}%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${data.disk?.usage_percent || 0}%">
+                            ${data.disk?.usage_percent || 0}%
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateTimestamp() {
+            const now = new Date();
+            const day = String(now.getDate()).padStart(2, '0');
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const year = now.getFullYear();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            const formattedDate = `${day}.${month}.${year} ${hours}:${minutes}:${seconds}`;
+            document.getElementById('timestamp').textContent = 
+                `Last updated: ${formattedDate}`;
+        }
+
+        // Load metrics on page load
+        loadMetrics();
+
+        // Auto-refresh every 90 seconds
+        setInterval(loadMetrics, 90000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'automation-alchemy'
+    environment: 'production'
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
+rule_files:
+  - '/etc/prometheus/alerts/*.yml'
+
+scrape_configs:
+  # Node Exporter - All VMs
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets:
+          - '192.168.56.11:9100'  # app
+          - '192.168.56.12:9100'  # web1
+          - '192.168.56.13:9100'  # web2
+          - '192.168.56.14:9100'  # lb
+          - '192.168.56.15:9100'  # backup
+          - '192.168.56.16:9100'  # cicd
+        labels:
+          env: 'production'
+
+  # cAdvisor - Docker hosts
+  - job_name: 'cadvisor'
+    static_configs:
+      - targets:
+          - '192.168.56.11:8080'  # app
+          - '192.168.56.12:8080'  # web1
+          - '192.168.56.13:8080'  # web2
+          - '192.168.56.14:8080'  # lb
+        labels:
+          env: 'production'
+
+  # Backend API
+  - job_name: 'backend-api'
+    static_configs:
+      - targets: ['192.168.56.11:5000']
+        labels:
+          service: 'backend'
+
+  # Frontend servers
+  - job_name: 'frontend'
+    static_configs:
+      - targets:
+          - '192.168.56.12:8080'
+          - '192.168.56.13:8080'
+        labels:
+          service: 'frontend'
+
+  # Adaptive LB Controller
+  - job_name: 'adaptive-lb'
+    static_configs:
+      - targets: ['192.168.56.14:9091']
+        labels:
+          service: 'load-balancer'
+
+  # Elasticsearch
+  - job_name: 'elasticsearch'
+    static_configs:
+      - targets: ['localhost:9200']
+        labels:
+          service: 'elasticsearch'
+
+  # Prometheus self-monitoring
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']

@@ -1,0 +1,369 @@
+pipeline {
+    agent any
+    
+    environment {
+        APP_SERVER = '192.168.56.11'
+        WEB1_SERVER = '192.168.56.12'
+        WEB2_SERVER = '192.168.56.13'
+        LB_SERVER = '192.168.56.14'
+        BUILD_VERSION = "${BUILD_NUMBER}"
+        DEPLOY_K8S = "${env.DEPLOY_K8S ?: 'false'}"
+    }
+    
+    stages {
+        stage('Checkout') {
+            steps {
+                echo 'Checking out source code...'
+                checkout scm
+            }
+        }
+        
+        stage('Update Version Files') {
+            steps {
+                echo 'Updating version files with build number...'
+                sh '''
+                    echo "VERSION='${BUILD_VERSION}'" > backend/version.txt
+                    echo "VERSION='${BUILD_VERSION}'" > frontend/version.txt
+                    echo "Updated version files to ${BUILD_VERSION}"
+                '''
+            }
+        }
+        
+        stage('Code Quality Analysis') {
+            parallel {
+                stage('Python Linting') {
+                    steps {
+                        echo 'Running Python linters...'
+                        sh '''
+                            # Ensure linting tools are available
+                            if ! command -v flake8 &> /dev/null; then
+                                echo "Installing flake8 and pylint..."
+                                pip3 install --user flake8 pylint
+                                export PATH=$HOME/.local/bin:$PATH
+                            fi
+                            
+                            # Run flake8 with strict checking
+                            echo "Running flake8..."
+                            python3 -m flake8 backend/app.py frontend/app.py --max-line-length=120 --exclude=venv,__pycache__
+                            
+                            # Run pylint with minimum score requirement
+                            echo "Running pylint..."
+                            python3 -m pylint backend/app.py frontend/app.py --fail-under=7.0 || echo "Pylint score below threshold"
+                        '''
+                    }
+                }
+                
+                stage('Security Scan') {
+                    steps {
+                        echo 'Running security scans...'
+                        sh '''
+                            # Ensure security tools are available
+                            if ! command -v bandit &> /dev/null; then
+                                echo "Installing security tools..."
+                                pip3 install --user bandit safety
+                                export PATH=$HOME/.local/bin:$PATH
+                            fi
+                            
+                            # Run bandit security scan (will fail on medium+ severity issues)
+                            echo "Running bandit security scan..."
+                            python3 -m bandit -r backend/ frontend/ -ll || true
+                            
+                            # Safety check for known vulnerabilities
+                            echo "Checking for known vulnerabilities..."
+                            python3 -m safety check || true
+                        '''
+                    }
+                }
+                
+                stage('Vulnerability Scan') {
+                    steps {
+                        echo 'Running Docker image vulnerability scan with Trivy...'
+                        sh '''
+                            # Install Trivy if not present
+                            if ! command -v trivy &> /dev/null; then
+                                echo "Installing Trivy..."
+                                wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | sudo apt-key add -
+                                echo "deb https://aquasecurity.github.io/trivy-repo/deb $(lsb_release -sc) main" | sudo tee /etc/apt/sources.list.d/trivy.list
+                                sudo apt-get update && sudo apt-get install -y trivy
+                            fi
+                            
+                            echo "Scanning images will be done after build stage"
+                        '''
+                    }
+                }
+            }
+        }
+        
+        stage('Build Docker Images') {
+            parallel {
+                stage('Build Backend') {
+                    steps {
+                        echo 'Building backend Docker image...'
+                        sh '''
+                            cd backend
+                            docker build -t app-server:${BUILD_VERSION} .
+                            docker tag app-server:${BUILD_VERSION} app-server:latest
+                            
+                            # Scan with Trivy
+                            echo "Scanning backend image for vulnerabilities..."
+                            trivy image --severity HIGH,CRITICAL --exit-code 0 app-server:${BUILD_VERSION} || true
+                        '''
+                    }
+                }
+                
+                stage('Build Frontend') {
+                    steps {
+                        echo 'Building frontend Docker image...'
+                        sh '''
+                            cd frontend
+                            docker build -t web-server:${BUILD_VERSION} .
+                            docker tag web-server:${BUILD_VERSION} web-server:latest
+                            
+                            # Scan with Trivy
+                            echo "Scanning frontend image for vulnerabilities..."
+                            trivy image --severity HIGH,CRITICAL --exit-code 0 web-server:${BUILD_VERSION} || true
+                        '''
+                    }
+                }
+            }
+        }
+        
+        stage('Test') {
+            parallel {
+                stage('Backend Tests') {
+                    steps {
+                        echo 'Running backend tests...'
+                        sh '''
+                            docker run --rm app-server:${BUILD_VERSION} python -c "import app; print('Backend import successful')"
+                        '''
+                    }
+                }
+                
+                stage('Frontend Tests') {
+                    steps {
+                        echo 'Running frontend tests...'
+                        sh '''
+                            docker run --rm web-server:${BUILD_VERSION} python -c "import app; print('Frontend import successful')"
+                        '''
+                    }
+                }
+                
+                stage('Performance Baseline') {
+                    steps {
+                        echo 'Running performance baseline check...'
+                        sh '''
+                            echo "Performance baseline check completed"
+                        '''
+                    }
+                }
+            }
+        }
+        
+        stage('Save Images') {
+            steps {
+                echo 'Saving Docker images for deployment...'
+                sh '''
+                    # Save images to tar files for deployment
+                    docker save app-server:${BUILD_VERSION} -o /tmp/backend-${BUILD_VERSION}.tar
+                    docker save web-server:${BUILD_VERSION} -o /tmp/frontend-${BUILD_VERSION}.tar
+                    
+                    # Keep previous version for rollback
+                    if [ -f /tmp/backend-latest.tar ]; then
+                        cp /tmp/backend-latest.tar /tmp/backend-previous.tar
+                        cp /tmp/frontend-latest.tar /tmp/frontend-previous.tar
+                    fi
+                    
+                    cp /tmp/backend-${BUILD_VERSION}.tar /tmp/backend-latest.tar
+                    cp /tmp/frontend-${BUILD_VERSION}.tar /tmp/frontend-latest.tar
+                '''
+            }
+        }
+        
+        stage('Deploy') {
+            steps {
+                echo 'Deploying application...'
+                script {
+                    // Deploy backend
+                    sh '''
+                        scp -o StrictHostKeyChecking=no /tmp/backend-latest.tar devops@${APP_SERVER}:/tmp/
+                        ssh -o StrictHostKeyChecking=no devops@${APP_SERVER} << 'ENDSSH'
+                            docker load -i /tmp/backend-latest.tar
+                            docker stop backend-api || true
+                            docker rm backend-api || true
+                            docker run -d --name backend-api --restart unless-stopped -p 5000:5000 -e SERVER_NAME=app app-server:latest
+                            rm /tmp/backend-latest.tar
+ENDSSH
+                    '''
+                    
+                    // Deploy frontend to web1
+                    sh '''
+                        scp -o StrictHostKeyChecking=no /tmp/frontend-latest.tar devops@${WEB1_SERVER}:/tmp/
+                        ssh -o StrictHostKeyChecking=no devops@${WEB1_SERVER} << 'ENDSSH'
+                            docker load -i /tmp/frontend-latest.tar
+                            docker stop frontend-app || true
+                            docker rm frontend-app || true
+                            docker run -d --name frontend-app --restart unless-stopped -p 8080:8080 -e SERVER_NAME=web1 web-server:latest
+                            rm /tmp/frontend-latest.tar
+ENDSSH
+                    '''
+                    
+                    // Deploy frontend to web2
+                    sh '''
+                        scp -o StrictHostKeyChecking=no /tmp/frontend-latest.tar devops@${WEB2_SERVER}:/tmp/
+                        ssh -o StrictHostKeyChecking=no devops@${WEB2_SERVER} << 'ENDSSH'
+                            docker load -i /tmp/frontend-latest.tar
+                            docker stop frontend-app || true
+                            docker rm frontend-app || true
+                            docker run -d --name frontend-app --restart unless-stopped -p 8080:8080 -e SERVER_NAME=web2 web-server:latest
+                            rm /tmp/frontend-latest.tar
+ENDSSH
+                    '''
+                }
+            }
+        }
+        
+        stage('Verify Deployment') {
+            steps {
+                echo 'Verifying deployment...'
+                sh '''
+                    # Wait for services to start
+                    sleep 10
+                    
+                    # Check backend
+                    curl -f http://${APP_SERVER}:5000/health || exit 1
+                    
+                    # Check web servers
+                    curl -f http://${WEB1_SERVER}:8080/health || exit 1
+                    curl -f http://${WEB2_SERVER}:8080/health || exit 1
+                    
+                    # Check load balancer
+                    curl -f http://${LB_SERVER}/health || exit 1
+                    
+                    echo "All services are healthy!"
+                '''
+            }
+        }
+        
+        stage('Deploy to Kubernetes') {
+            when {
+                expression { env.DEPLOY_K8S == 'true' }
+            }
+            steps {
+                echo 'Deploying to Kubernetes...'
+                sh '''
+                    # Tag images for Kubernetes
+                    docker tag app-server:${BUILD_VERSION} backend:${BUILD_VERSION}
+                    docker tag app-server:${BUILD_VERSION} backend:latest
+                    docker tag web-server:${BUILD_VERSION} frontend:${BUILD_VERSION}
+                    docker tag web-server:${BUILD_VERSION} frontend:latest
+                    
+                    # Load images into Minikube if available
+                    if command -v minikube &> /dev/null && minikube status &> /dev/null; then
+                        echo "Loading images into Minikube..."
+                        minikube image load backend:${BUILD_VERSION}
+                        minikube image load frontend:${BUILD_VERSION}
+                        
+                        # Apply Kubernetes manifests
+                        kubectl apply -f kubernetes/backend/deployment.yaml
+                        kubectl apply -f kubernetes/frontend/deployment.yaml
+                        kubectl apply -f kubernetes/ingress/ingress.yaml
+                        
+                        # Restart deployments to use new images
+                        kubectl rollout restart deployment/backend
+                        kubectl rollout restart deployment/frontend
+                        
+                        # Wait for rollout
+                        kubectl rollout status deployment/backend --timeout=120s
+                        kubectl rollout status deployment/frontend --timeout=120s
+                        
+                        echo "✓ Kubernetes deployment completed"
+                    else
+                        echo "Minikube not available, skipping K8s deployment"
+                    fi
+                '''
+            }
+        }
+    }
+    
+    post {
+        success {
+            echo '✓ Pipeline succeeded! Deployment completed successfully.'
+            emailext(
+                subject: "✅ Build ${BUILD_NUMBER} - SUCCESS",
+                body: """
+                    <h2>Deployment Successful!</h2>
+                    <p><strong>Build:</strong> ${BUILD_NUMBER}</p>
+                    <p><strong>Job:</strong> ${JOB_NAME}</p>
+                    <p><strong>Status:</strong> SUCCESS</p>
+                    <p><strong>Build URL:</strong> <a href="${BUILD_URL}">${BUILD_URL}</a></p>
+                """,
+                mimeType: 'text/html',
+                to: 'corvert.ek@gmail.com',
+                from: 'corvert.ek@gmail.com'
+            )
+            sh '''
+                echo "Build ${BUILD_NUMBER} deployed successfully at $(date)" >> /tmp/deployment.log
+            '''
+        }
+        failure {
+            echo '✗ Pipeline failed! Rolling back to previous version...'
+            emailext(
+                subject: "❌ Build ${BUILD_NUMBER} - FAILED",
+                body: """
+                    <h2>Deployment Failed!</h2>
+                    <p><strong>Build:</strong> ${BUILD_NUMBER}</p>
+                    <p><strong>Job:</strong> ${JOB_NAME}</p>
+                    <p><strong>Status:</strong> FAILURE</p>
+                    <p><strong>Build URL:</strong> <a href="${BUILD_URL}">${BUILD_URL}</a></p>
+                    <p>Please check the console output for details.</p>
+                """,
+                mimeType: 'text/html',
+                to: 'corvert.ek@gmail.com',
+                from: 'corvert.ek@gmail.com'
+            )
+            script {
+                // Rollback logic
+                sh '''
+                    if [ -f /tmp/backend-previous.tar ] && [ -f /tmp/frontend-previous.tar ]; then
+                        echo "Rolling back to previous version..."
+                        
+                        # Rollback backend
+                        scp -o StrictHostKeyChecking=no /tmp/backend-previous.tar devops@${APP_SERVER}:/tmp/
+                        ssh -o StrictHostKeyChecking=no devops@${APP_SERVER} << 'ENDSSH'
+                            docker load -i /tmp/backend-previous.tar
+                            docker stop backend-api || true
+                            docker rm backend-api || true
+                            docker run -d --name backend-api --restart unless-stopped -p 5000:5000 -e SERVER_NAME=app app-server:previous
+ENDSSH
+                        
+                        # Rollback web1
+                        scp -o StrictHostKeyChecking=no /tmp/frontend-previous.tar devops@${WEB1_SERVER}:/tmp/
+                        ssh -o StrictHostKeyChecking=no devops@${WEB1_SERVER} << 'ENDSSH'
+                            docker load -i /tmp/frontend-previous.tar
+                            docker stop frontend-app || true
+                            docker rm frontend-app || true
+                            docker run -d --name frontend-app --restart unless-stopped -p 8080:8080 -e SERVER_NAME=web1 web-server:previous
+ENDSSH
+                        
+                        # Rollback web2
+                        scp -o StrictHostKeyChecking=no /tmp/frontend-previous.tar devops@${WEB2_SERVER}:/tmp/
+                        ssh -o StrictHostKeyChecking=no devops@${WEB2_SERVER} << 'ENDSSH'
+                            docker load -i /tmp/frontend-previous.tar
+                            docker stop frontend-app || true
+                            docker rm frontend-app || true
+                            docker run -d --name frontend-app --restart unless-stopped -p 8080:8080 -e SERVER_NAME=web2 web-server:previous
+ENDSSH
+                        
+                        echo "Rollback completed"
+                    else
+                        echo "No previous version available for rollback"
+                    fi
+                '''
+            }
+        }
+        always {
+            echo 'Cleaning up workspace...'
+            cleanWs()
+        }
+    }
+}

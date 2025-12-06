@@ -1,0 +1,53 @@
+# Vagrant
+.vagrant/
+*.log
+ubuntu-bionic-18.04-cloudimg-console.log
+
+# WireGuard keys (sensitive)
+wireguard/*_privatekey
+wireguard/*_publickey
+wireguard/
+
+
+# Docker volumes and logs
+docker/volumes/
+docker/logs/
+*.tar.gz
+docker/backups/*.tar.gz
+
+# Application secrets
+app/.env
+app/secrets/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+
+# Temporary files
+*.tmp
+*.swp
+*~
+
+# Node.js (if using)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Python (if using)
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+
+# Build artifacts
+dist/
+build/
