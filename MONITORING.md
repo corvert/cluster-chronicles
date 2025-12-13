@@ -186,10 +186,133 @@ minikube dashboard
 
 ## Email Alerts Setup
 
-Update `monitoring/alertmanager/alertmanager.yml` with your SMTP credentials:
-```yaml
-smtp_auth_username: 'your-email@gmail.com'
-smtp_auth_password: 'your-app-password'
-```
+The alertmanager configuration is now managed via environment variables:
+
+1. Set up credentials in `.env`:
+   ```bash
+   ALERT_EMAIL="your-email@gmail.com"
+   ALERT_SMTP_PASSWORD="your-gmail-app-password"
+   ```
+
+2. Generate the config:
+   ```bash
+   ./scripts/generate_alertmanager_config.sh
+   ```
+
+3. Deploy:
+   ```bash
+   ./scripts/deploy_monitoring.sh
+   ```
 
 For Gmail, generate app password at: https://myaccount.google.com/apppasswords
+
+## Kubernetes Access
+
+After running `./scripts/setup_kubernetes.sh`, you'll get access information:
+
+### Access Your Services
+
+1. **Frontend Application:**
+   ```bash
+   # Get Minikube IP
+   minikube ip
+   
+   # Access frontend (use the NodePort from ingress-nginx-controller)
+   curl http://$(minikube ip):31431
+   ```
+
+2. **Backend API:**
+   ```bash
+   # Port-forward to access backend directly
+   kubectl port-forward service/backend 5000:5000
+   # Then access: http://localhost:5000
+   ```
+
+3. **Grafana Dashboard:**
+   ```bash
+   # Access via NodePort (30300)
+   minikube ip  # Get IP, e.g., 172.17.0.2
+   # Open: http://172.17.0.2:30300
+   # Login: admin/admin
+   ```
+
+4. **Prometheus:**
+   ```bash
+   # Port-forward to access Prometheus
+   kubectl port-forward -n monitoring service/prometheus 9090:9090
+   # Open: http://localhost:9090
+   ```
+
+5. **Kubernetes Dashboard:**
+   ```bash
+   minikube dashboard
+   # Opens dashboard in your browser
+   ```
+
+### Using Domain Names (Optional)
+
+Add to `/etc/hosts`:
+```bash
+echo "$(minikube ip) automation-alchemy.local" | sudo tee -a /etc/hosts
+```
+
+Then access:
+- Frontend: http://automation-alchemy.local:31431
+- Grafana: http://automation-alchemy.local:30300
+
+### Common Commands
+
+```bash
+# Check all pods
+kubectl get pods --all-namespaces
+
+# Check services
+kubectl get svc --all-namespaces
+
+# View logs
+kubectl logs -n monitoring deployment/prometheus
+kubectl logs deployment/backend
+
+# Describe resources
+kubectl describe pod <pod-name>
+
+# Scale deployments
+kubectl scale deployment frontend --replicas=3
+
+# Restart deployment
+kubectl rollout restart deployment/backend
+
+# Access services via tunnel (runs in background)
+minikube tunnel
+
+# SSH into minikube node
+minikube ssh
+```
+
+### Port Forwarding Examples
+
+```bash
+# Backend
+kubectl port-forward service/backend 5000:5000
+
+# Frontend
+kubectl port-forward service/frontend 8080:8080
+
+# Prometheus
+kubectl port-forward -n monitoring service/prometheus 9090:9090
+
+# Grafana
+kubectl port-forward -n monitoring service/grafana 3000:3000
+```
+
+### Check Container Status
+
+Your output shows:
+- ✅ **backend & frontend**: Running and accessible via ClusterIP
+- ✅ **ingress-nginx**: Running on NodePort (80:31431, 443:32382)
+- ⏳ **Grafana & Prometheus**: ContainerCreating (will be ready soon)
+
+Wait for all pods to be Running:
+```bash
+watch kubectl get pods --all-namespaces
+```
