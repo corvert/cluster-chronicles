@@ -21,6 +21,9 @@ app/secrets/
 .env
 .env.local
 
+# Alertmanager with real credentials
+monitoring/alertmanager/alertmanager.yml
+
 # System files
 .DS_Store
 Thumbs.db

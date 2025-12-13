@@ -13,12 +13,19 @@ This project requires a sudo password for automated deployments. Follow these gu
    cp .env.example .env
    ```
 
-2. Edit `.env` and set your password:
+2. Edit `.env` and set your credentials:
    ```bash
    DEVOPS_SUDO_PASS=your-actual-password
+   ALERT_EMAIL=your-email@gmail.com
+   ALERT_SMTP_PASSWORD=your-gmail-app-password
    ```
 
-3. The `.env` file is already in `.gitignore` and will NOT be committed
+3. Generate Alertmanager config:
+   ```bash
+   ./scripts/generate_alertmanager_config.sh
+   ```
+
+4. The `.env` and `alertmanager.yml` files are in `.gitignore` and will NOT be committed
 
 ### Method 2: Environment Variable
 
@@ -43,7 +50,18 @@ The following files have been configured to NOT contain hardcoded passwords:
 - ✅ `scripts/deploy_logging.sh` - Requires DEVOPS_SUDO_PASS
 - ✅ `scripts/deploy_exporters.sh` - Requires DEVOPS_SUDO_PASS
 - ✅ `scripts/deploy_everything.sh` - Loads from .env or environment
+- ✅ `monitoring/alertmanager/alertmanager.yml` - Generated from template (in .gitignore)
 - ✅ `.env` - Added to `.gitignore`
+
+### Email Credentials (Alertmanager)
+
+Alertmanager needs Gmail credentials for sending alerts:
+
+1. **Gmail App Password**: Generate at https://myaccount.google.com/apppasswords
+2. **Add to .env**: `ALERT_EMAIL` and `ALERT_SMTP_PASSWORD`
+3. **Generate config**: Run `./scripts/generate_alertmanager_config.sh`
+4. **Safe template**: `alertmanager.yml.example` is committed (no credentials)
+5. **Real config**: `alertmanager.yml` is in .gitignore (NOT committed)
 
 ## What's Committed vs. Not Committed
 

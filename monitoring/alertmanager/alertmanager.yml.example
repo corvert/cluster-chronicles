@@ -2,8 +2,8 @@ global:
   resolve_timeout: 5m
   smtp_smarthost: 'smtp.gmail.com:587'
   smtp_from: 'alerts@automation-alchemy.local'
-  smtp_auth_username: 'corvert.ek@gmail.com'
-  smtp_auth_password: 'hhnl uqcl jvce dafa'
+  smtp_auth_username: 'your-email@gmail.com'
+  smtp_auth_password: 'your-app-password-here'
 
 route:
   group_by: ['alertname', 'cluster', 'service']
@@ -23,21 +23,21 @@ route:
 receivers:
   - name: 'email-notifications'
     email_configs:
-      - to: 'corvert.ek@gmail.com'
+      - to: 'your-email@gmail.com'
         send_resolved: true
         headers:
           Subject: '[{{ .Status | toUpper }}] {{ .GroupLabels.alertname }}'
 
   - name: 'email-critical'
     email_configs:
-      - to: 'corvert.ek@gmail.com'
+      - to: 'your-email@gmail.com'
         send_resolved: true
         headers:
           Subject: '🚨 CRITICAL: {{ .GroupLabels.alertname }}'
 
   - name: 'email-warnings'
     email_configs:
-      - to: 'corvert.ek@gmail.com'
+      - to: 'your-email@gmail.com'
         send_resolved: true
         headers:
           Subject: '⚠️ WARNING: {{ .GroupLabels.alertname }}'
