@@ -42,13 +42,13 @@ def get_local_metrics():
         cpu_percent = psutil.cpu_percent(interval=1, percpu=False)
         memory = psutil.virtual_memory()
         disk = psutil.disk_usage('/')
-        
+
         CPU_USAGE.set(cpu_percent)
         MEMORY_USAGE.set(memory.percent)
         DISK_USAGE.set(disk.percent)
-        
+
         # Get CPU information
-        cpu_count = psutil.cpu_count(logical=True)
+        cpu_count = psutil.cpu_count()
         cpu_freq = psutil.cpu_freq()
 
         # Get memory information
@@ -185,7 +185,7 @@ def metrics_all():
     """
     REQUEST_COUNT.labels(method='GET', endpoint='/metrics/all', status=200).inc()
     start_time = time.time()
-    
+
     all_metrics = {}
 
     # Get app server metrics (local)
@@ -211,7 +211,7 @@ def metrics_all():
                     "server_name": server_name,
                     "message": str(e)
                 }
-    
+
     REQUEST_DURATION.labels(method='GET', endpoint='/metrics/all').observe(time.time() - start_time)
     return jsonify({
         "status": "success",
