@@ -8,6 +8,12 @@ echo "=========================================="
 echo "Deploying Monitoring Stack"
 echo "=========================================="
 
+# Generate alertmanager config from template if needed
+if [ ! -f monitoring/alertmanager/alertmanager.yml ]; then
+    echo "Generating alertmanager.yml from environment variables..."
+    ./scripts/generate_alertmanager_config.sh
+fi
+
 # Copy monitoring configuration to monitoring server
 echo "Copying monitoring configurations..."
 scp -r monitoring/* ${MONITORING_USER}@${MONITORING_SERVER}:/opt/monitoring/
