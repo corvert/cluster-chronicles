@@ -72,7 +72,30 @@ ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519
 
 ## Quick Start (One-Click Deployment)
 
+### 1. Set Up Environment Variables
+
+First, create a `.env` file from the example:
+
+```bash
+cp .env.example .env
+# Edit .env and set your DEVOPS_SUDO_PASS
+```
+
+Or export it directly:
+
+```bash
+export DEVOPS_SUDO_PASS='your-password'
+```
+
+### 2. Deploy Everything
+
 Deploy everything from scratch with a single command:
+
+```bash
+./scripts/deploy_everything.sh
+```
+
+Or with inline password (not recommended for production):
 
 ```bash
 DEVOPS_SUDO_PASS='your-password' ./scripts/deploy_everything.sh

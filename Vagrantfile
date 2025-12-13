@@ -6,7 +6,7 @@
 VAGRANT_DEFAULT_PROVIDER = "libvirt"
 
 # Read the DEVOPS_SUDO_PASS from environment
-DEVOPS_PASSWORD = ENV['DEVOPS_SUDO_PASS'] ||'tere'  # Default password if not set in env
+DEVOPS_PASSWORD = ENV['DEVOPS_SUDO_PASS'] || 'changeme'  # Default password - CHANGE THIS!
 
 Vagrant.configure("2") do |config|
   # Hostmanager configuration for automatic DNS resolution

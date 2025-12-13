@@ -2,7 +2,7 @@
 set -e
 
 MONITORING_SERVER="192.168.56.17"
-SUDO_PASS="${DEVOPS_SUDO_PASS:-tere}"
+SUDO_PASS="${DEVOPS_SUDO_PASS:?Error: DEVOPS_SUDO_PASS environment variable not set}"
 
 echo "=========================================="
 echo "Deploying Exporters to All VMs"

@@ -3,18 +3,19 @@
 set -e
 
 MONITORING_SERVER="192.168.56.17"
+SUDO_PASS="${DEVOPS_SUDO_PASS:?Error: DEVOPS_SUDO_PASS environment variable not set}"
 
 echo "=========================================="
 echo "Deploying ELK Stack (Logging)"
 echo "=========================================="
 
 # Create proper directory structure
-ssh -o StrictHostKeyChecking=no devops@${MONITORING_SERVER} << 'ENDSSH'
-  echo 'tere' | sudo -S rm -rf /opt/logging
-  echo 'tere' | sudo -S mkdir -p /opt/logging/logstash/pipeline
-  echo 'tere' | sudo -S mkdir -p /opt/logging/logstash/config
-  echo 'tere' | sudo -S mkdir -p /opt/logging/filebeat
-  echo 'tere' | sudo -S chown -R devops:devops /opt/logging
+ssh -o StrictHostKeyChecking=no devops@${MONITORING_SERVER} << ENDSSH
+  echo '${SUDO_PASS}' | sudo -S rm -rf /opt/logging
+  echo '${SUDO_PASS}' | sudo -S mkdir -p /opt/logging/logstash/pipeline
+  echo '${SUDO_PASS}' | sudo -S mkdir -p /opt/logging/logstash/config
+  echo '${SUDO_PASS}' | sudo -S mkdir -p /opt/logging/filebeat
+  echo '${SUDO_PASS}' | sudo -S chown -R devops:devops /opt/logging
 ENDSSH
 
 # Copy Logstash pipeline

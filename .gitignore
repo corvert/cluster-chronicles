@@ -18,6 +18,8 @@ docker/backups/*.tar.gz
 # Application secrets
 app/.env
 app/secrets/
+.env
+.env.local
 
 # System files
 .DS_Store

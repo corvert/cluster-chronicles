@@ -10,11 +10,21 @@
 
 set -e
 
+# Load environment variables from .env file if it exists
+if [ -f .env ]; then
+    echo "Loading environment variables from .env file..."
+    export $(grep -v '^#' .env | xargs)
+fi
+
 # Export sudo password for automated deployments
 # Usage: DEVOPS_SUDO_PASS='your-password' ./scripts/deploy_everything.sh
 if [ -z "$DEVOPS_SUDO_PASS" ]; then
     echo "Error: DEVOPS_SUDO_PASS environment variable not set"
-    echo "Usage: DEVOPS_SUDO_PASS='your-password' ./scripts/deploy_everything.sh"
+    echo ""
+    echo "Set it using one of these methods:"
+    echo "  1. Create a .env file: cp .env.example .env (then edit it)"
+    echo "  2. Export it: export DEVOPS_SUDO_PASS='your-password'"
+    echo "  3. Inline: DEVOPS_SUDO_PASS='your-password' ./scripts/deploy_everything.sh"
     exit 1
 fi
 export DEVOPS_SUDO_PASS
