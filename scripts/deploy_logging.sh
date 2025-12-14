@@ -48,7 +48,49 @@ ssh -o StrictHostKeyChecking=no devops@${MONITORING_SERVER} 'cd /opt/monitoring 
 echo "Waiting for Logstash to start..."
 sleep 10
 
+# Install and configure Filebeat
+echo "=========================================="
+echo "Installing Filebeat..."
+echo "=========================================="
+ssh -o StrictHostKeyChecking=no devops@${MONITORING_SERVER} << ENDSSH
+# Check if Filebeat is already installed
+if ! command -v filebeat &> /dev/null; then
+  echo "Installing Filebeat..."
+  
+  # Download GPG key
+  wget -qO /tmp/elastic-key.asc https://artifacts.elastic.co/GPG-KEY-elasticsearch
+  
+  # Add key using sudo with password
+  echo '${SUDO_PASS}' | sudo -S mkdir -p /usr/share/keyrings
+  echo '${SUDO_PASS}' | sudo -S sh -c 'cat /tmp/elastic-key.asc > /usr/share/keyrings/elastic.asc'
+  rm /tmp/elastic-key.asc
+  
+  # Add Elastic repository
+  echo '${SUDO_PASS}' | sudo -S sh -c 'echo "deb [signed-by=/usr/share/keyrings/elastic.asc] https://artifacts.elastic.co/packages/8.x/apt stable main" > /etc/apt/sources.list.d/elastic-8.x.list'
+  
+  # Update package list
+  echo '${SUDO_PASS}' | sudo -S apt update
+  
+  # Install Filebeat
+  echo '${SUDO_PASS}' | sudo -S DEBIAN_FRONTEND=noninteractive apt install -y filebeat
+else
+  echo "Filebeat already installed, skipping installation"
+fi
+
+# Configure Filebeat
+echo "Configuring Filebeat..."
+echo '${SUDO_PASS}' | sudo -S cp /opt/logging/filebeat/filebeat.yml /etc/filebeat/filebeat.yml
+echo '${SUDO_PASS}' | sudo -S chown root:root /etc/filebeat/filebeat.yml
+echo '${SUDO_PASS}' | sudo -S chmod 644 /etc/filebeat/filebeat.yml
+
+# Enable and start Filebeat
+echo '${SUDO_PASS}' | sudo -S systemctl enable filebeat
+echo '${SUDO_PASS}' | sudo -S systemctl restart filebeat
+echo '${SUDO_PASS}' | sudo -S systemctl status filebeat --no-pager
+ENDSSH
+
 # Check status
+echo ""
 echo "=========================================="
 echo "ELK Stack Status:"
 echo "=========================================="
