@@ -46,15 +46,15 @@ scrape_configs:
         labels:
           service: 'backend'
 
-  # Frontend servers - Use /prometheus endpoint
-  - job_name: 'frontend'
-    metrics_path: '/prometheus'
-    static_configs:
-      - targets:
-          - '192.168.56.12:8080'
-          - '192.168.56.13:8080'
-        labels:
-          service: 'frontend'
+  # Frontend servers - No Prometheus metrics endpoint, use cAdvisor instead
+  # - job_name: 'frontend'
+  #   metrics_path: '/prometheus'
+  #   static_configs:
+  #     - targets:
+  #         - '192.168.56.12:8080'
+  #         - '192.168.56.13:8080'
+  #       labels:
+  #         service: 'frontend'
 
   # Adaptive LB Controller - Comment out if not deployed
   # - job_name: 'adaptive-lb'
