@@ -38,15 +38,17 @@ scrape_configs:
         labels:
           env: 'production'
 
-  # Backend API
+  # Backend API - Use /prometheus endpoint that returns Prometheus format
   - job_name: 'backend-api'
+    metrics_path: '/prometheus'
     static_configs:
       - targets: ['192.168.56.11:5000']
         labels:
           service: 'backend'
 
-  # Frontend servers
+  # Frontend servers - Use /prometheus endpoint
   - job_name: 'frontend'
+    metrics_path: '/prometheus'
     static_configs:
       - targets:
           - '192.168.56.12:8080'
@@ -54,19 +56,19 @@ scrape_configs:
         labels:
           service: 'frontend'
 
-  # Adaptive LB Controller
-  - job_name: 'adaptive-lb'
-    static_configs:
-      - targets: ['192.168.56.14:9091']
-        labels:
-          service: 'load-balancer'
+  # Adaptive LB Controller - Comment out if not deployed
+  # - job_name: 'adaptive-lb'
+  #   static_configs:
+  #     - targets: ['192.168.56.14:9091']
+  #       labels:
+  #         service: 'load-balancer'
 
-  # Elasticsearch
-  - job_name: 'elasticsearch'
-    static_configs:
-      - targets: ['localhost:9200']
-        labels:
-          service: 'elasticsearch'
+  # Elasticsearch - Comment out, no metrics exporter configured
+  # - job_name: 'elasticsearch'
+  #   static_configs:
+  #     - targets: ['localhost:9200']
+  #       labels:
+  #         service: 'elasticsearch'
 
   # Prometheus self-monitoring
   - job_name: 'prometheus'
