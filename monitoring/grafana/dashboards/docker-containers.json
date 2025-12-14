@@ -108,7 +108,8 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "rate(container_cpu_usage_seconds_total{container!=\"\"}[5m]) * 100",
+          "expr": "rate(container_cpu_usage_seconds_total{id=~\"/system.slice/docker-.*\"}[5m]) * 100",
+          "legendFormat": "{{id}}",
           "refId": "A"
         }
       ],
@@ -198,7 +199,8 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "container_memory_usage_bytes{container!=\"\"}",
+          "expr": "container_memory_usage_bytes{id=~\"/system.slice/docker-.*\"}",
+          "legendFormat": "{{id}}",
           "refId": "A"
         }
       ],
@@ -260,7 +262,7 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "sum(rate(container_start_time_seconds{container!=\"\"}[5m])) by (name)",
+          "expr": "sum(rate(container_start_time_seconds{id=~\"/system.slice/docker-.*\"}[5m])) by (id)",
           "refId": "A"
         }
       ],
@@ -346,8 +348,8 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "rate(container_network_receive_bytes_total{container!=\"\"}[5m])",
-          "legendFormat": "{{name}} - rx",
+          "expr": "rate(container_network_receive_bytes_total{id=~\"/system.slice/docker-.*\"}[5m])",
+          "legendFormat": "{{id}} - rx",
           "refId": "A"
         },
         {
@@ -355,8 +357,8 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "rate(container_network_transmit_bytes_total{container!=\"\"}[5m])",
-          "legendFormat": "{{name}} - tx",
+          "expr": "rate(container_network_transmit_bytes_total{id=~\"/system.slice/docker-.*\"}[5m])",
+          "legendFormat": "{{id}} - tx",
           "refId": "B"
         }
       ],
