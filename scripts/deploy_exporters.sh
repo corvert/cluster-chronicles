@@ -23,13 +23,18 @@ for i in "${!VMS[@]}"; do
   VM_IP="${VMS[$i]}"
   VM_NAME="${VM_NAMES[$i]}"
   
+  # Use consistent port 8090 for cAdvisor on all servers
+  CADVISOR_PORT="8090"
+  
   echo ""
   echo "Deploying exporters to ${VM_NAME} (${VM_IP})..."
+  echo "  cAdvisor will use port: ${CADVISOR_PORT}"
   
   # Create a script to run on remote host
-  cat > /tmp/install_exporters_${VM_NAME}.sh << 'SCRIPT_EOF'
+  cat > /tmp/install_exporters_${VM_NAME}.sh << SCRIPT_EOF
 #!/bin/bash
-PASSWORD="$1"
+PASSWORD="\$1"
+CADVISOR_PORT="${CADVISOR_PORT}"
 
 # Install Node Exporter
 if ! command -v node_exporter &> /dev/null; then
@@ -70,7 +75,7 @@ fi
 
 # Install cAdvisor for Docker hosts
 if command -v docker &> /dev/null; then
-  echo "Installing cAdvisor..."
+  echo "Installing cAdvisor on port \${CADVISOR_PORT}..."
   docker rm -f cadvisor 2>/dev/null || true
   docker run -d \
     --name=cadvisor \
@@ -80,16 +85,16 @@ if command -v docker &> /dev/null; then
     --volume=/sys:/sys:ro \
     --volume=/var/lib/docker/:/var/lib/docker:ro \
     --volume=/dev/disk/:/dev/disk:ro \
-    --publish=8080:8080 \
+    --publish=\${CADVISOR_PORT}:8080 \
     --privileged \
     --device=/dev/kmsg \
     gcr.io/cadvisor/cadvisor:latest
   
   # Allow Prometheus to scrape
-  echo "$PASSWORD" | sudo -S ufw allow from 192.168.56.17 to any port 8080 proto tcp comment 'Prometheus cAdvisor'
-  echo "$PASSWORD" | sudo -S ufw reload
+  echo "\$PASSWORD" | sudo -S ufw allow from 192.168.56.17 to any port \${CADVISOR_PORT} proto tcp comment 'Prometheus cAdvisor'
+  echo "\$PASSWORD" | sudo -S ufw reload
   
-  echo "✓ cAdvisor installed and started"
+  echo "✓ cAdvisor installed and started on port \${CADVISOR_PORT}"
 fi
 
 # Install Filebeat

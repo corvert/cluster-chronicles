@@ -27,15 +27,16 @@ scrape_configs:
         labels:
           env: 'production'
 
-  # cAdvisor - Docker hosts
-  # Note: web1 and web2 use port 8080 for frontend app, so cAdvisor can't run there
+  # cAdvisor - Docker hosts (all use port 8090)
   - job_name: 'cadvisor'
     static_configs:
       - targets:
-          - '192.168.56.11:8080'  # app
-          # - '192.168.56.12:8080'  # web1 - PORT CONFLICT with frontend
-          # - '192.168.56.13:8080'  # web2 - PORT CONFLICT with frontend
-          - '192.168.56.14:8080'  # lb
+          - '192.168.56.11:8090'  # App server
+          - '192.168.56.12:8090'  # web1
+          - '192.168.56.13:8090'  # web2
+          - '192.168.56.14:8090'  # lb
+          - '192.168.56.15:8090'  # backup
+          - '192.168.56.16:8090'  # cicd
         labels:
           env: 'production'
 

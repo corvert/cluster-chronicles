@@ -21,13 +21,14 @@ groups:
           description: "Container memory usage above 80%: {{ $value | humanize }}%"
 
       - alert: ContainerRestarts
-        expr: rate(container_restart_count{name!=""}[15m]) > 0.2
-        for: 1m
+        expr: |
+          (time() - container_start_time_seconds{id=~"/system.slice/docker-.*"}) < 60
+        for: 2m
         labels:
           severity: warning
         annotations:
-          summary: "Container {{ $labels.name }} restarting frequently"
-          description: "More than 3 restarts in 15 minutes"
+          summary: "Container restarting frequently"
+          description: "Container {{ $labels.id }} has low uptime (< 60s), indicating restart loop"
 
       - alert: BackendAPIDown
         expr: up{job="backend-api"} == 0
