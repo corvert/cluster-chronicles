@@ -3,31 +3,31 @@ groups:
     interval: 30s
     rules:
       - alert: HighContainerCPU
-        expr: rate(container_cpu_usage_seconds_total{name!=""}[5m]) * 100 > 80
+        expr: rate(container_cpu_usage_seconds_total{id=~"/system.slice/docker-.*"}[5m]) * 100 > 80
         for: 5m
         labels:
           severity: warning
         annotations:
-          summary: "High CPU in container {{ $labels.name }}"
-          description: "Container CPU usage above 80%: {{ $value | humanize }}%"
+          summary: "High CPU in container on {{ $labels.instance }}"
+          description: "Container {{ $labels.id }} CPU usage above 80%: {{ $value | humanize }}%"
 
       - alert: HighContainerMemory
-        expr: (container_memory_usage_bytes{name!=""} / container_spec_memory_limit_bytes{name!=""}) * 100 > 80
+        expr: (container_memory_usage_bytes{id=~"/system.slice/docker-.*"} / container_spec_memory_limit_bytes{id=~"/system.slice/docker-.*"}) * 100 > 80
         for: 5m
         labels:
           severity: warning
         annotations:
-          summary: "High memory in container {{ $labels.name }}"
-          description: "Container memory usage above 80%: {{ $value | humanize }}%"
+          summary: "High memory in container on {{ $labels.instance }}"
+          description: "Container {{ $labels.id }} memory usage above 80%: {{ $value | humanize }}%"
 
-      - alert: ContainerRestarts
+      - alert: ContainerRestarting
         expr: |
           (time() - container_start_time_seconds{id=~"/system.slice/docker-.*"}) < 60
         for: 2m
         labels:
           severity: warning
         annotations:
-          summary: "Container restarting frequently"
+          summary: "Container restarting frequently on {{ $labels.instance }}"
           description: "Container {{ $labels.id }} has low uptime (< 60s), indicating restart loop"
 
       - alert: BackendAPIDown
