@@ -47,10 +47,28 @@ groups:
           description: "Backend API unreachable for 1 minute"
 
       - alert: FrontendDown
-        expr: up{job="frontend"} == 0
+        expr: up{job="frontend-app"} == 0
         for: 1m
         labels:
           severity: critical
         annotations:
           summary: "Frontend server down"
           description: "Frontend instance {{ $labels.instance }} is unreachable"
+
+      - alert: ElasticsearchDown
+        expr: up{job="elasticsearch"} == 0 or absent(elasticsearch_cluster_health_status)
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Elasticsearch is down"
+          description: "Elasticsearch has been unreachable for 1 minute"
+
+      - alert: ElasticsearchClusterYellow
+        expr: elasticsearch_cluster_health_status{color="red"} == 1 or elasticsearch_cluster_health_status{color="yellow"} == 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elasticsearch cluster health degraded"
+          description: "Elasticsearch cluster status is {{ $labels.color }} on {{ $labels.instance }}"

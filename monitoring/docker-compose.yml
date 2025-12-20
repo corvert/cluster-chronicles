@@ -98,6 +98,21 @@ services:
     depends_on:
       - elasticsearch
 
+  elasticsearch-exporter:
+    image: quay.io/prometheuscommunity/elasticsearch-exporter:latest
+    container_name: elasticsearch-exporter
+    restart: unless-stopped
+    command:
+      - '--es.uri=http://elasticsearch:9200'
+      - '--es.all'
+      - '--es.indices'
+    ports:
+      - "9114:9114"
+    networks:
+      - monitoring
+    depends_on:
+      - elasticsearch
+
 volumes:
   prometheus-data:
   alertmanager-data:

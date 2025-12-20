@@ -65,12 +65,12 @@ scrape_configs:
   #       labels:
   #         service: 'load-balancer'
 
-  # Elasticsearch - Comment out, no metrics exporter configured
-  # - job_name: 'elasticsearch'
-  #   static_configs:
-  #     - targets: ['localhost:9200']
-  #       labels:
-  #         service: 'elasticsearch'
+  # Elasticsearch exporter - cluster health and metrics
+  - job_name: 'elasticsearch'
+    static_configs:
+      - targets: ['elasticsearch-exporter:9114']
+        labels:
+          service: 'elasticsearch'
 
   # Prometheus self-monitoring
   - job_name: 'prometheus'
