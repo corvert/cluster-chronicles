@@ -12,7 +12,14 @@ groups:
           description: "Container {{ $labels.id }} CPU usage above 80%: {{ $value | humanize }}%"
 
       - alert: HighContainerMemory
-        expr: (container_memory_usage_bytes{id=~"/system.slice/docker-.*"} / container_spec_memory_limit_bytes{id=~"/system.slice/docker-.*"}) * 100 > 80
+        expr: |
+          (
+            container_memory_usage_bytes{id=~"/system.slice/docker-.*"} 
+            / 
+            container_spec_memory_limit_bytes{id=~"/system.slice/docker-.*"} 
+          ) * 100 > 80
+          and
+          container_spec_memory_limit_bytes{id=~"/system.slice/docker-.*"} > 0
         for: 5m
         labels:
           severity: warning

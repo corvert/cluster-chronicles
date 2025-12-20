@@ -26,7 +26,8 @@ VM_IPS=(
     "192.168.56.13"  # web2-server
     "192.168.56.14"  # load-balancer
     "192.168.56.15"  # backup-server
-    "192.168.56.16"  # cicd-server
+    "192.168.56.16" # cicd-server   
+    "192.168.56.17"   
 )
 
 KNOWN_HOSTS_FILE="$HOME/.ssh/known_hosts"
@@ -41,9 +42,9 @@ echo "Removing old SSH host keys from $KNOWN_HOSTS_FILE..."
 echo ""
 
 for ip in "${VM_IPS[@]}"; do
-    if grep -q "^$ip " "$KNOWN_HOSTS_FILE" 2>/dev/null; then
-        ssh-keygen -R "$ip" > /dev/null 2>&1
-        echo -e "${GREEN}✓${NC} Removed old key for $ip"
+    # Always try to remove, ssh-keygen will handle if entry doesn't exist
+    if ssh-keygen -R "$ip" > /dev/null 2>&1; then
+        echo -e "${GREEN}✓${NC} Removed old key(s) for $ip"
     else
         echo -e "  $ip - no entry found (already clean)"
     fi

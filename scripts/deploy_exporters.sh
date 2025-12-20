@@ -41,11 +41,11 @@ if ! command -v node_exporter &> /dev/null; then
   echo "Installing Node Exporter..."
   wget -q https://github.com/prometheus/node_exporter/releases/download/v1.7.0/node_exporter-1.7.0.linux-amd64.tar.gz
   tar xzf node_exporter-1.7.0.linux-amd64.tar.gz
-  echo "$PASSWORD" | sudo -S mv node_exporter-1.7.0.linux-amd64/node_exporter /usr/local/bin/
+  printf '%s\n' "\$PASSWORD" | sudo -S mv node_exporter-1.7.0.linux-amd64/node_exporter /usr/local/bin/
   rm -rf node_exporter-1.7.0.linux-amd64*
   
   # Create systemd service
-  echo "$PASSWORD" | sudo -S tee /etc/systemd/system/node_exporter.service > /dev/null << 'EOF'
+  printf '%s\n' "\$PASSWORD" | sudo -S tee /etc/systemd/system/node_exporter.service > /dev/null << 'EOF'
 [Unit]
 Description=Node Exporter
 After=network.target
@@ -60,13 +60,13 @@ Restart=always
 WantedBy=multi-user.target
 EOF
   
-  echo "$PASSWORD" | sudo -S systemctl daemon-reload
-  echo "$PASSWORD" | sudo -S systemctl enable node_exporter
-  echo "$PASSWORD" | sudo -S systemctl start node_exporter
+  printf '%s\n' "\$PASSWORD" | sudo -S systemctl daemon-reload
+  printf '%s\n' "\$PASSWORD" | sudo -S systemctl enable node_exporter
+  printf '%s\n' "\$PASSWORD" | sudo -S systemctl start node_exporter
   
   # Allow Prometheus to scrape
-  echo "$PASSWORD" | sudo -S ufw allow from 192.168.56.17 to any port 9100 proto tcp comment 'Prometheus Node Exporter'
-  echo "$PASSWORD" | sudo -S ufw reload
+  printf '%s\n' "\$PASSWORD" | sudo -S ufw allow from 192.168.56.17 to any port 9100 proto tcp comment 'Prometheus Node Exporter'
+  printf '%s\n' "\$PASSWORD" | sudo -S ufw reload
   
   echo "✓ Node Exporter installed and started"
 else
@@ -91,8 +91,8 @@ if command -v docker &> /dev/null; then
     gcr.io/cadvisor/cadvisor:latest
   
   # Allow Prometheus to scrape
-  echo "\$PASSWORD" | sudo -S ufw allow from 192.168.56.17 to any port \${CADVISOR_PORT} proto tcp comment 'Prometheus cAdvisor'
-  echo "\$PASSWORD" | sudo -S ufw reload
+  printf '%s\n' "\$PASSWORD" | sudo -S ufw allow from 192.168.56.17 to any port \${CADVISOR_PORT} proto tcp comment 'Prometheus cAdvisor'
+  printf '%s\n' "\$PASSWORD" | sudo -S ufw reload
   
   echo "✓ cAdvisor installed and started on port \${CADVISOR_PORT}"
 fi
@@ -102,10 +102,10 @@ if ! command -v filebeat &> /dev/null; then
   echo "Installing Filebeat..."
   wget -qO - https://artifacts.elastic.co/GPG-KEY-elasticsearch | sudo apt-key add - 2>/dev/null
   echo "deb https://artifacts.elastic.co/packages/8.x/apt stable main" | sudo tee /etc/apt/sources.list.d/elastic-8.x.list > /dev/null
-  echo "$PASSWORD" | sudo -S apt-get update -qq
-  echo "$PASSWORD" | sudo -S apt-get install -y filebeat
+  printf '%s\n' "\$PASSWORD" | sudo -S apt-get update -qq
+  printf '%s\n' "\$PASSWORD" | sudo -S apt-get install -y filebeat
   
-  echo "$PASSWORD" | sudo -S systemctl enable filebeat
+  printf '%s\n' "\$PASSWORD" | sudo -S systemctl enable filebeat
   echo "✓ Filebeat installed (not started yet - configure first)"
 else
   echo "✓ Filebeat already installed"
@@ -114,7 +114,7 @@ SCRIPT_EOF
 
   # Copy and execute the script
   scp -o StrictHostKeyChecking=no /tmp/install_exporters_${VM_NAME}.sh devops@${VM_IP}:/tmp/
-  ssh -o StrictHostKeyChecking=no devops@${VM_IP} "bash /tmp/install_exporters_${VM_NAME}.sh '${SUDO_PASS}' && rm /tmp/install_exporters_${VM_NAME}.sh"
+  ssh -o StrictHostKeyChecking=no devops@${VM_IP} "bash /tmp/install_exporters_${VM_NAME}.sh \"${SUDO_PASS}\" && rm /tmp/install_exporters_${VM_NAME}.sh"
   
   # Copy filebeat configuration
   echo "Copying Filebeat configuration to ${VM_NAME}..."
@@ -132,6 +132,6 @@ echo "=========================================="
 echo "✓ All exporters deployed successfully!"
 echo "=========================================="
 echo "Node Exporter running on port 9100"
-echo "cAdvisor running on port 8080"
+echo "cAdvisor running on port 8090"
 echo "Filebeat sending logs to ${MONITORING_SERVER}:5044"
 echo "Filebeat sending logs to ${MONITORING_SERVER}:5044"
