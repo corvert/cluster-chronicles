@@ -17,15 +17,32 @@ echo "=========================================="
 echo "Deploying Monitoring Stack"
 echo "=========================================="
 
-# Generate alertmanager config from template if needed
-if [ ! -f monitoring/alertmanager/alertmanager.yml ]; then
-    echo "Generating alertmanager.yml from environment variables..."
-    ./scripts/generate_alertmanager_config.sh
+# Generate alertmanager config from template with environment variables substituted
+echo "Generating alertmanager.yml with environment variables..."
+if [ -z "$ALERT_EMAIL" ] || [ -z "$DISCORD_WEBHOOK_URL" ]; then
+    echo "Warning: ALERT_EMAIL or DISCORD_WEBHOOK_URL not set in .env"
+    echo "Alertmanager notifications may not work properly"
 fi
+
+# Export variables for envsubst
+export ALERT_EMAIL ALERT_SMTP_PASSWORD DISCORD_WEBHOOK_URL
+
+# Create temporary directory for processed configs
+TMP_MONITORING=$(mktemp -d)
+cp -r monitoring/* "$TMP_MONITORING/"
+
+# Substitute environment variables in alertmanager config
+envsubst < monitoring/alertmanager/alertmanager.yml > "$TMP_MONITORING/alertmanager/alertmanager.yml"
+
+# Also copy .env file to monitoring server for docker-compose
+cp .env "$TMP_MONITORING/"
 
 # Copy monitoring configuration to monitoring server
 echo "Copying monitoring configurations..."
-scp -o StrictHostKeyChecking=no -r monitoring/* ${MONITORING_USER}@${MONITORING_SERVER}:/opt/monitoring/
+scp -o StrictHostKeyChecking=no -r "$TMP_MONITORING"/* ${MONITORING_USER}@${MONITORING_SERVER}:/opt/monitoring/
+
+# Clean up temporary directory
+rm -rf "$TMP_MONITORING"
 
 # Create logging directory structure (needed for docker-compose volumes)
 echo "Creating logging directory structure..."

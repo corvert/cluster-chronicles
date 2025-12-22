@@ -29,15 +29,15 @@ Vagrant.configure("2") do |config|
   # Why did this: Different roles require different resources; load balancer needs less CPU/RAM than app server
   VMS = [
     # App server: Higher resources for application processing
-    { name: "app", hostname: "app-server", private_ip: "192.168.56.11", vpn_ip: "10.0.0.1", cpu: 2, ram: 2048 },
+    { name: "app", hostname: "app-server", private_ip: "192.168.56.11", vpn_ip: "10.0.0.1", cpu: 2, ram: 3072 },
     
     # Web servers: Moderate resources for serving static content and handling requests
-    { name: "web1", hostname: "web1-server", private_ip: "192.168.56.12", vpn_ip: "10.0.0.2", cpu: 1, ram: 1024 },
-    { name: "web2", hostname: "web2-server", private_ip: "192.168.56.13", vpn_ip: "10.0.0.3", cpu: 1, ram: 1024 },
+    { name: "web1", hostname: "web1-server", private_ip: "192.168.56.12", vpn_ip: "10.0.0.2", cpu: 1, ram: 2048 },
+    { name: "web2", hostname: "web2-server", private_ip: "192.168.56.13", vpn_ip: "10.0.0.3", cpu: 1, ram: 2048 },
     
     # Load balancer: Minimal resources with port forwarding for external access
     # Why did this: Port forwarding provides external access without bridge network complexity
-     { name: "lb", hostname: "load-balancer", private_ip: "192.168.56.14", vpn_ip: "10.0.0.4", cpu: 1, ram: 1024 },
+     { name: "lb", hostname: "load-balancer", private_ip: "192.168.56.14", vpn_ip: "10.0.0.4", cpu: 1, ram: 3072 },
     
     # Backup server: Dedicated VM for automated backups with sufficient storage
     # Why did this: Separate backup server ensures data redundancy and disaster recovery capability
@@ -45,7 +45,7 @@ Vagrant.configure("2") do |config|
     
     # CI/CD server: Dedicated VM for Jenkins CI/CD pipeline
     # Why did this: Separate CI/CD server isolates build/test environment from production
-    { name: "cicd", hostname: "cicd-server", private_ip: "192.168.56.16", vpn_ip: "10.0.0.6", cpu: 2, ram: 2048 },
+    { name: "cicd", hostname: "cicd-server", private_ip: "192.168.56.16", vpn_ip: "10.0.0.6", cpu: 2, ram: 3072 },
     
     # Monitoring & Logging server: Prometheus, Grafana, ELK stack
     # Why did this: Centralized monitoring and logging for entire infrastructure
