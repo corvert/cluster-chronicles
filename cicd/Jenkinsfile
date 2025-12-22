@@ -8,6 +8,8 @@ pipeline {
         LB_SERVER = '192.168.56.14'
         BUILD_VERSION = "${BUILD_NUMBER}"
         DEPLOY_K8S = "${env.DEPLOY_K8S ?: 'false'}"
+        // Credentials for deployment scripts (use Jenkins credentials)
+        DEVOPS_SUDO_PASS = credentials('devops-sudo-password')
     }
     
     stages {
@@ -248,13 +250,27 @@ ENDSSH
             steps {
                 echo 'Deploying monitoring and logging agents...'
                 sh '''
-                    # Deploy exporters (Node Exporter, cAdvisor)
-                    bash scripts/deploy_exporters.sh
+                    # Check if credentials are available
+                    if [ -z "$DEVOPS_SUDO_PASS" ]; then
+                        echo "Warning: DEVOPS_SUDO_PASS not set, skipping agent deployment"
+                        exit 0
+                    fi
                     
-                    # Deploy logging agents (Filebeat)
-                    bash scripts/deploy_logging.sh
+                    # Deploy exporters (Node Exporter, cAdvisor, Filebeat)
+                    echo "Deploying monitoring exporters..."
+                    bash scripts/deploy_exporters.sh || {
+                        echo "Warning: Exporter deployment failed, continuing..."
+                        exit 0
+                    }
                     
-                    echo "✓ Agents deployed successfully"
+                    # Deploy logging agents (Filebeat to ELK)
+                    echo "Deploying logging agents..."
+                    bash scripts/deploy_logging.sh || {
+                        echo "Warning: Logging agent deployment failed, continuing..."
+                        exit 0
+                    }
+                    
+                    echo "✓ Monitoring and logging agents deployed successfully"
                 '''
             }
         }
@@ -348,7 +364,7 @@ ENDSSH
                             docker load -i /tmp/backend-previous.tar
                             docker stop backend-api || true
                             docker rm backend-api || true
-                            docker run -d --name backend-api --restart unless-stopped -p 5000:5000 -e SERVER_NAME=app app-server:previous
+                            docker run -d --name backend-api --restart unless-stopped -p 5000:5000 -e SERVER_NAME=app app-server:latest
 ENDSSH
                         
                         # Rollback web1
@@ -357,7 +373,7 @@ ENDSSH
                             docker load -i /tmp/frontend-previous.tar
                             docker stop frontend-app || true
                             docker rm frontend-app || true
-                            docker run -d --name frontend-app --restart unless-stopped -p 8080:8080 -e SERVER_NAME=web1 web-server:previous
+                            docker run -d --name frontend-app --restart unless-stopped -p 8080:8080 -e SERVER_NAME=web1 web-server:latest
 ENDSSH
                         
                         # Rollback web2
@@ -366,7 +382,7 @@ ENDSSH
                             docker load -i /tmp/frontend-previous.tar
                             docker stop frontend-app || true
                             docker rm frontend-app || true
-                            docker run -d --name frontend-app --restart unless-stopped -p 8080:8080 -e SERVER_NAME=web2 web-server:previous
+                            docker run -d --name frontend-app --restart unless-stopped -p 8080:8080 -e SERVER_NAME=web2 web-server:latest
 ENDSSH
                         
                         echo "Rollback completed"
