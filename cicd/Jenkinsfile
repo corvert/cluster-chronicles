@@ -243,6 +243,21 @@ ENDSSH
                 '''
             }
         }
+
+        stage('Deploy Monitoring Agents') {
+            steps {
+                echo 'Deploying monitoring and logging agents...'
+                sh '''
+                    # Deploy exporters (Node Exporter, cAdvisor)
+                    bash scripts/deploy_exporters.sh
+                    
+                    # Deploy logging agents (Filebeat)
+                    bash scripts/deploy_logging.sh
+                    
+                    echo "✓ Agents deployed successfully"
+                '''
+            }
+        }
         
         stage('Deploy to Kubernetes') {
             when {
