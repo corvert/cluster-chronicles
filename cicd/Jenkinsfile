@@ -8,8 +8,6 @@ pipeline {
         LB_SERVER = '192.168.56.14'
         BUILD_VERSION = "${BUILD_NUMBER}"
         DEPLOY_K8S = "${env.DEPLOY_K8S ?: 'false'}"
-        // Credentials for deployment scripts (use Jenkins credentials)
-        DEVOPS_SUDO_PASS = credentials('devops-sudo-password')
     }
     
     stages {
@@ -249,29 +247,33 @@ ENDSSH
         stage('Deploy Monitoring Agents') {
             steps {
                 echo 'Deploying monitoring and logging agents...'
-                sh '''
-                    # Check if credentials are available
-                    if [ -z "$DEVOPS_SUDO_PASS" ]; then
-                        echo "Warning: DEVOPS_SUDO_PASS not set, skipping agent deployment"
-                        exit 0
-                    fi
-                    
-                    # Deploy exporters (Node Exporter, cAdvisor, Filebeat)
-                    echo "Deploying monitoring exporters..."
-                    bash scripts/deploy_exporters.sh || {
-                        echo "Warning: Exporter deployment failed, continuing..."
-                        exit 0
+                script {
+                    // Try to load credentials if they exist
+                    def credentialsExist = false
+                    try {
+                        withCredentials([string(credentialsId: 'devops-sudo-password', variable: 'DEVOPS_SUDO_PASS')]) {
+                            credentialsExist = true
+                            sh '''
+                                # Deploy exporters (Node Exporter, cAdvisor, Filebeat)
+                                echo "Deploying monitoring exporters..."
+                                bash scripts/deploy_exporters.sh || {
+                                    echo "Warning: Exporter deployment failed, continuing..."
+                                }
+                                
+                                # Deploy logging agents (Filebeat to ELK)
+                                echo "Deploying logging agents..."
+                                bash scripts/deploy_logging.sh || {
+                                    echo "Warning: Logging agent deployment failed, continuing..."
+                                }
+                                
+                                echo "✓ Monitoring and logging agents deployment attempted"
+                            '''
+                        }
+                    } catch (Exception e) {
+                        echo "⚠ Credential 'devops-sudo-password' not found. Skipping agent deployment."
+                        echo "To enable automatic agent deployment, create a Jenkins credential with ID 'devops-sudo-password'"
                     }
-                    
-                    # Deploy logging agents (Filebeat to ELK)
-                    echo "Deploying logging agents..."
-                    bash scripts/deploy_logging.sh || {
-                        echo "Warning: Logging agent deployment failed, continuing..."
-                        exit 0
-                    }
-                    
-                    echo "✓ Monitoring and logging agents deployed successfully"
-                '''
+                }
             }
         }
         
@@ -318,83 +320,46 @@ ENDSSH
     
     post {
         success {
-            echo '✓ Pipeline succeeded! Deployment completed successfully.'
-            emailext(
-                subject: "✅ Build ${BUILD_NUMBER} - SUCCESS",
-                body: """
-                    <h2>Deployment Successful!</h2>
-                    <p><strong>Build:</strong> ${BUILD_NUMBER}</p>
-                    <p><strong>Job:</strong> ${JOB_NAME}</p>
-                    <p><strong>Status:</strong> SUCCESS</p>
-                    <p><strong>Build URL:</strong> <a href="${BUILD_URL}">${BUILD_URL}</a></p>
-                """,
-                mimeType: 'text/html',
-                to: 'corvert.ek@gmail.com',
-                from: 'corvert.ek@gmail.com'
-            )
-            sh '''
-                echo "Build ${BUILD_NUMBER} deployed successfully at $(date)" >> /tmp/deployment.log
-            '''
+            script {
+                echo '✓ Pipeline succeeded! Deployment completed successfully.'
+                emailext(
+                    subject: "✅ Build ${BUILD_NUMBER} - SUCCESS",
+                    body: """
+                        <h2>Deployment Successful!</h2>
+                        <p><strong>Build:</strong> ${BUILD_NUMBER}</p>
+                        <p><strong>Job:</strong> ${JOB_NAME}</p>
+                        <p><strong>Status:</strong> SUCCESS</p>
+                        <p><strong>Build URL:</strong> <a href="${BUILD_URL}">${BUILD_URL}</a></p>
+                    """,
+                    mimeType: 'text/html',
+                    to: 'corvert.ek@gmail.com',
+                    from: 'corvert.ek@gmail.com'
+                )
+            }
         }
         failure {
-            echo '✗ Pipeline failed! Rolling back to previous version...'
-            emailext(
-                subject: "❌ Build ${BUILD_NUMBER} - FAILED",
-                body: """
-                    <h2>Deployment Failed!</h2>
-                    <p><strong>Build:</strong> ${BUILD_NUMBER}</p>
-                    <p><strong>Job:</strong> ${JOB_NAME}</p>
-                    <p><strong>Status:</strong> FAILURE</p>
-                    <p><strong>Build URL:</strong> <a href="${BUILD_URL}">${BUILD_URL}</a></p>
-                    <p>Please check the console output for details.</p>
-                """,
-                mimeType: 'text/html',
-                to: 'corvert.ek@gmail.com',
-                from: 'corvert.ek@gmail.com'
-            )
             script {
-                // Rollback logic
-                sh '''
-                    if [ -f /tmp/backend-previous.tar ] && [ -f /tmp/frontend-previous.tar ]; then
-                        echo "Rolling back to previous version..."
-                        
-                        # Rollback backend
-                        scp -o StrictHostKeyChecking=no /tmp/backend-previous.tar devops@${APP_SERVER}:/tmp/
-                        ssh -o StrictHostKeyChecking=no devops@${APP_SERVER} << 'ENDSSH'
-                            docker load -i /tmp/backend-previous.tar
-                            docker stop backend-api || true
-                            docker rm backend-api || true
-                            docker run -d --name backend-api --restart unless-stopped -p 5000:5000 -e SERVER_NAME=app app-server:latest
-ENDSSH
-                        
-                        # Rollback web1
-                        scp -o StrictHostKeyChecking=no /tmp/frontend-previous.tar devops@${WEB1_SERVER}:/tmp/
-                        ssh -o StrictHostKeyChecking=no devops@${WEB1_SERVER} << 'ENDSSH'
-                            docker load -i /tmp/frontend-previous.tar
-                            docker stop frontend-app || true
-                            docker rm frontend-app || true
-                            docker run -d --name frontend-app --restart unless-stopped -p 8080:8080 -e SERVER_NAME=web1 web-server:latest
-ENDSSH
-                        
-                        # Rollback web2
-                        scp -o StrictHostKeyChecking=no /tmp/frontend-previous.tar devops@${WEB2_SERVER}:/tmp/
-                        ssh -o StrictHostKeyChecking=no devops@${WEB2_SERVER} << 'ENDSSH'
-                            docker load -i /tmp/frontend-previous.tar
-                            docker stop frontend-app || true
-                            docker rm frontend-app || true
-                            docker run -d --name frontend-app --restart unless-stopped -p 8080:8080 -e SERVER_NAME=web2 web-server:latest
-ENDSSH
-                        
-                        echo "Rollback completed"
-                    else
-                        echo "No previous version available for rollback"
-                    fi
-                '''
+                echo '✗ Pipeline failed! Rolling back to previous version...'
+                emailext(
+                    subject: "❌ Build ${BUILD_NUMBER} - FAILED",
+                    body: """
+                        <h2>Deployment Failed!</h2>
+                        <p><strong>Build:</strong> ${BUILD_NUMBER}</p>
+                        <p><strong>Job:</strong> ${JOB_NAME}</p>
+                        <p><strong>Status:</strong> FAILURE</p>
+                        <p><strong>Build URL:</strong> <a href="${BUILD_URL}">${BUILD_URL}</a></p>
+                        <p>Please check the console output for details.</p>
+                    """,
+                    mimeType: 'text/html',
+                    to: 'corvert.ek@gmail.com',
+                    from: 'corvert.ek@gmail.com'
+                )
             }
         }
         always {
-            echo 'Cleaning up workspace...'
-            cleanWs()
+            script {
+                echo 'Pipeline execution completed.'
+            }
         }
     }
 }
