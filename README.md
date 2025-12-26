@@ -1,24 +1,46 @@
-# Automation Alchemy 🔮
+# Sherlock Logs 🕵️
 
-Complete automated infrastructure deployment with comprehensive monitoring, logging, alerting, and CI/CD pipeline for a distributed web application.
+**Complete automated DevOps infrastructure with monitoring, logging, alerting, and CI/CD**
 
-## Overview
+A production-ready distributed web application infrastructure featuring 7 VMs, containerized applications, comprehensive observability, and automated deployment pipelines.
 
-This project implements a fully automated DevOps infrastructure featuring:
+---
 
-- **7 Virtual Machines**: App server, 2 web servers, load balancer, backup server, CI/CD server, monitoring/logging server
-- **Containerization**: Docker containers for backend, frontend, and services
-- **Load Balancing**: Adaptive weighted load balancer with Nginx
-- **Monitoring Stack**: Prometheus + Grafana for metrics visualization
-- **Logging Stack**: ELK (Elasticsearch, Logstash, Kibana) for centralized logging
+## 📋 Table of Contents
+
+- [Overview](#overview)
+- [Architecture](#architecture)
+- [Features](#features)
+- [Prerequisites](#prerequisites)
+- [Quick Start](#quick-start)
+- [Manual Deployment](#manual-deployment)
+- [Access Points](#access-points)
+- [Monitoring & Alerting](#monitoring--alerting)
+- [CI/CD Pipeline](#cicd-pipeline)
+- [Backup & Restore](#backup--restore)
+- [Troubleshooting](#troubleshooting)
+- [Project Structure](#project-structure)
+
+---
+
+## 🎯 Overview
+
+This project implements a complete DevOps infrastructure that demonstrates:
+
+- **Infrastructure as Code**: Vagrant + libvirt
+- **Containerization**: Docker with multi-container applications
+- **Monitoring**: Prometheus + Grafana + Node Exporter
+- **Logging**: ELK Stack (Elasticsearch, Logstash, Kibana) + Filebeat
 - **Alerting**: Alertmanager with email notifications
-- **VPN**: WireGuard mesh network for secure inter-VM communication
-- **Backup System**: Automated weekly backups with restore capability
-- **CI/CD Pipeline**: Jenkins-based continuous integration and deployment
-- **Kubernetes**: Minikube deployment with Ingress
-- **Security**: SSH key authentication, UFW firewall, Fail2Ban IPS
+- **Load Balancing**: Nginx with adaptive weight distribution
+- **Security**: WireGuard VPN mesh, UFW firewall, Fail2Ban
+- **CI/CD**: Jenkins with pipeline-as-code
+- **Backup**: Automated weekly backups with restore capability
+- **Orchestration**: Kubernetes (Minikube) deployment option
 
-## Architecture
+---
+
+## 🏗️ Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -53,396 +75,595 @@ This project implements a fully automated DevOps infrastructure featuring:
         WireGuard VPN Mesh: 10.0.0.0/24
 ```
 
-## Prerequisites
+### VM Specifications
 
-- **Linux host machine** (tested on Ubuntu 24.04)
-- **Vagrant 2.3+** with libvirt provider
-- **KVM/QEMU** virtualization
-- **WireGuard** tools installed
-- **Minimum Resources**: 16GB RAM, 80GB disk space (due to monitoring/logging VM)
-- **SSH key pair**: `~/.ssh/id_ed25519` (will be used for authentication)
-- **kubectl** (for Kubernetes management)
+| VM | Hostname | IP | RAM | CPU | Purpose |
+|----|----------|-----|-----|-----|---------|
+| app | app | 192.168.56.11 | 2GB | 2 | Backend API |
+| web1 | web1 | 192.168.56.12 | 1GB | 1 | Frontend server |
+| web2 | web2 | 192.168.56.13 | 1GB | 1 | Frontend server |
+| lb | lb | 192.168.56.14 | 1GB | 1 | Load balancer |
+| backup | backup | 192.168.56.15 | 2GB | 1 | Backup storage |
+| cicd | cicd | 192.168.56.16 | 2GB | 2 | Jenkins CI/CD |
+| monitoring | monitoring | 192.168.56.17 | 4GB | 2 | Metrics & Logs |
 
-### Install Prerequisites
+---
+
+## ✨ Features
+
+### Infrastructure
+- ✅ 7 VMs with automated provisioning
+- ✅ WireGuard VPN mesh network (10.0.0.0/24)
+- ✅ UFW firewall with default-deny policy
+- ✅ Fail2Ban intrusion prevention
+- ✅ SSH key-only authentication
+
+### Application
+- ✅ Python Flask backend API with metrics
+- ✅ Frontend web application
+- ✅ Docker containerization
+- ✅ Nginx load balancer with health checks
+- ✅ Adaptive weight distribution
+
+### Monitoring & Observability
+- ✅ Prometheus metrics collection
+- ✅ Grafana dashboards (VM, Container, Application)
+- ✅ Node Exporter system metrics
+- ✅ cAdvisor container metrics
+- ✅ ELK Stack centralized logging
+- ✅ Filebeat log forwarding
+- ✅ Alertmanager email notifications
+
+### CI/CD
+- ✅ Jenkins pipeline automation
+- ✅ Automated testing and security scans
+- ✅ Docker image building
+- ✅ Multi-server deployment
+- ✅ Automatic rollback on failure
+
+### Backup & Recovery
+- ✅ Weekly automated backups
+- ✅ 4-week retention policy
+- ✅ Full system restore capability
+- ✅ VM snapshot support
+
+---
+
+## 📦 Prerequisites
+
+### Required Software
+
+| Software | Version | Purpose |
+|----------|---------|---------|
+| Vagrant | 2.3+ | VM orchestration |
+| libvirt | Latest | Virtualization provider |
+| KVM/QEMU | Latest | Hypervisor |
+| WireGuard | Latest | VPN mesh network |
+| kubectl | Latest | Kubernetes management |
+
+### System Requirements
+
+- **OS**: Linux (tested on Ubuntu 24.04)
+- **RAM**: 16GB minimum (monitoring VM requires 4GB)
+- **Disk**: 80GB free space
+- **CPU**: 8+ cores recommended
+- **Network**: Internet connection for downloads
+
+### Installation
 
 ```bash
-# Install Vagrant and libvirt
+# Update package list
 sudo apt update
-sudo apt install vagrant vagrant-libvirt qemu-kvm libvirt-daemon-system
+
+# Install Vagrant and libvirt
+sudo apt install -y vagrant vagrant-libvirt qemu-kvm libvirt-daemon-system
 
 # Install WireGuard
-sudo apt install wireguard wireguard-tools
+sudo apt install -y wireguard wireguard-tools
 
 # Install kubectl
 curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
 sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
 
-# Generate SSH key if you don't have one
+# Generate SSH key (if needed)
 ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519
 ```
 
-## Quick Start (One-Click Deployment)
+---
 
-### 1. Set Up Environment Variables
+## 🚀 Quick Start
 
-Create a `.env` file from the example:
+### Step 1: Clone Repository
 
 ```bash
+git clone https://gitea.kood.tech/orvetpriimagi/sherlock-logs
+cd sherlock-logs
+```
+
+### Step 2: Configure Environment
+
+```bash
+# Copy example environment file
 cp .env.example .env
+
+# Edit with your details
+nano .env
 ```
 
-Edit `.env` and configure:
-
+Required variables:
 ```bash
-DEVOPS_SUDO_PASS='your-password'
-ALERT_EMAIL='your-email@gmail.com'
-ALERT_SMTP_PASSWORD='your-gmail-app-password'
+DEVOPS_SUDO_PASS='your-vm-password'              # VM sudo password
+ALERT_EMAIL='your-email@gmail.com'                # Email for alerts
+ALERT_SMTP_PASSWORD='your-gmail-app-password'     # Gmail app password
+DISCORD_WEBHOOK_URL="https://discord.com/api/webhooks/123456789/ABCDEF..." #Discord webhook url
 ```
 
-**Note**: For Gmail, use an [App Password](https://support.google.com/accounts/answer/185833).
+**Gmail App Password**: [Generate here](https://support.google.com/accounts/answer/185833)
 
-### 2. Generate Alertmanager Configuration
+### Step 3: Generate Alertmanager Config
 
 ```bash
 ./scripts/generate_alertmanager_config.sh
 ```
 
-This creates `monitoring/alertmanager/alertmanager.yml` with your email settings.
-
-### 3. Deploy Everything
-
-Deploy everything from scratch with a single command:
+### Step 4: Deploy Everything
 
 ```bash
 ./scripts/deploy_everything.sh
 ```
 
-Or with inline password (not recommended for production):
+**What This Does:**
+1. Generates WireGuard VPN configurations
+2. Creates and provisions 7 VMs
+3. Deploys backend and frontend applications
+4. Configures backup system
+5. Sets up Jenkins CI/CD
+6. Runs health checks on all services
+
+**Duration**: 
+- First run: 60-90 minutes (downloads images)
+- Subsequent runs: 20-30 minutes (cached images)
+
+### Step 5: Deploy Monitoring & Logging
+
+The monitoring and logging stack must be deployed separately:
 
 ```bash
-DEVOPS_SUDO_PASS='your-password' ./scripts/deploy_everything.sh
+# Deploy Prometheus + Grafana + Alertmanager
+./scripts/deploy_monitoring.sh
+
+# Deploy ELK Stack (Elasticsearch, Logstash, Kibana)
+./scripts/deploy_logging.sh
+
+# Install Node Exporter, cAdvisor, and Filebeat on all VMs
+./scripts/deploy_exporters.sh
 ```
 
-This will:
-1. ✅ Generate WireGuard VPN configurations
-2. ✅ Create and provision 7 VMs (including monitoring/logging)
-3. ✅ Deploy backend and frontend applications
-4. ✅ Configure backup system
-5. ✅ Set up Jenkins CI/CD pipeline
-6. ✅ Deploy monitoring stack (Prometheus, Grafana, Node Exporter)
-7. ✅ Deploy logging stack (ELK: Elasticsearch, Logstash, Kibana)
-8. ✅ Configure Alertmanager with email notifications
-9. ✅ Set up Filebeat on all VMs for log forwarding
+**Note**: These scripts require the VMs to be running (from Step 4).
 
-**Estimated Time**: 
-- First run (downloading base images): 45-120 minutes depending on internet speed and RAM
-- Subsequent runs (images cached): 20-40 minutes
-- With 16GB RAM: 90-120 minutes (monitoring VM is resource-intensive)
+### Step 6: Verify Deployment
 
-**Note**: The monitoring/logging VM requires significant resources (4GB RAM, 2 vCPUs).
+```bash
+# Check all VMs are running
+vagrant status
 
-## Manual Deployment
+# Test application
+curl http://localhost:8080
 
-### Step 1: Generate VPN Configuration
+# Check monitoring (if deployed)
+curl http://192.168.56.17:9090/api/v1/targets
+
+# Check logging (if deployed)
+curl http://192.168.56.17:9200/_cluster/health
+```
+
+---
+
+## 🔧 Manual Deployment
+
+If you prefer step-by-step deployment:
+
+### 1. Generate VPN Configuration
 
 ```bash
 ./scripts/generate_wireguard.sh
 ```
 
-This creates a WireGuard mesh network configuration for all VMs.
-
-### Step 2: Start VMs
+### 2. Start VMs
 
 ```bash
-# Start all VMs
+# All VMs
 vagrant up
 
-# Or start individual VMs
-vagrant up app
-vagrant up web1 web2
-vagrant up lb
-vagrant up backup
-vagrant up cicd
-vagrant up monitoring
+# Individual VMs
+vagrant up app web1 web2 lb backup cicd monitoring
 ```
 
-### Step 3: Deploy Application
+### 3. Deploy Application
 
 ```bash
-# Deploy backend API
+# Backend
 ./scripts/deploy_backend.sh
 
-# Deploy frontend to web servers
+# Frontend to both web servers
 ./scripts/deploy_frontend.sh 192.168.56.12
 ./scripts/deploy_frontend.sh 192.168.56.13
 
-# Or deploy everything at once
+# All at once
 ./scripts/deploy_all.sh
 ```
 
-### Step 4: Configure Backup System
+### 4. Configure Backup
 
 ```bash
 ./scripts/deploy_backup.sh
 ```
 
-This sets up automated weekly backups with 4-week retention.
-
-### Step 5: Set Up CI/CD
+### 5. Set Up CI/CD
 
 ```bash
 ./scripts/deploy_cicd.sh
 ```
 
-This installs and configures Jenkins on the CI/CD server.
+### 6. Deploy Monitoring
 
-### Step 6: Set Up Kubernetes (Optional)
+```bash
+# Monitoring stack
+./scripts/deploy_monitoring.sh
+
+# Logging stack
+./scripts/deploy_logging.sh
+
+# Exporters on all VMs
+./scripts/deploy_exporters.sh
+```
+
+### 7. Kubernetes
 
 ```bash
 ./scripts/setup_kubernetes.sh
 ```
 
-This deploys the application to Minikube with Ingress.
+---
 
-## Access Points
+## 🌐 Access Points
 
-### Web Application
-- **Load Balancer**: http://localhost:8080 or http://192.168.56.14
-- **Backend API**: http://192.168.56.11:5000/metrics
-- **Web Server 1**: http://192.168.56.12:8080
-- **Web Server 2**: http://192.168.56.13:8080
+### Application
 
-### Monitoring & Observability
-- **Grafana**: http://192.168.56.17:3000 (admin/admin)
-- **Prometheus**: http://192.168.56.17:9090
-- **Alertmanager**: http://192.168.56.17:9093
-- **Kibana**: http://192.168.56.17:5601
-- **Elasticsearch**: http://192.168.56.17:9200
+| Service | URL | Notes |
+|---------|-----|-------|
+| Load Balancer | http://localhost:8080 | Main application entry |
+| Backend API | http://192.168.56.11:5000 | Direct backend access |
+| Web Server 1 | http://192.168.56.12:8080 | Direct frontend access |
+| Web Server 2 | http://192.168.56.13:8080 | Direct frontend access |
 
-### CI/CD Pipeline
-- **Jenkins**: http://localhost:9090 or http://192.168.56.16:8080
-- **Initial Password**: 
-  ```bash
-  vagrant ssh cicd -c "sudo cat /var/lib/jenkins/secrets/initialAdminPassword"
-  ```
+### Monitoring & Logs
 
-### Kubernetes (if deployed)
-- **Minikube Dashboard**: 
-  ```bash
-  minikube dashboard
-  ```
-- **Backend**: http://192.168.56.11:30080
-- **Frontend**: http://192.168.56.11:30081
+| Service | URL | Credentials |
+|---------|-----|-------------|
+| Grafana | http://192.168.56.17:3000 | admin/admin |
+| Prometheus | http://192.168.56.17:9090 | None |
+| Alertmanager | http://192.168.56.17:9093 | None |
+| Kibana | http://192.168.56.17:5601 | None |
+| Elasticsearch | http://192.168.56.17:9200 | None |
 
-## SSH Access
+### CI/CD
 
-All VMs use the `devops` user with SSH key authentication:
+| Service | URL | Setup |
+|---------|-----|-------|
+| Jenkins | http://localhost:9090 | See [CI/CD Setup](#cicd-pipeline) |
+
+### SSH Access
 
 ```bash
-ssh devops@192.168.56.11  # App server
-ssh devops@192.168.56.12  # Web server 1
-ssh devops@192.168.56.13  # Web server 2
+# Using Vagrant
+vagrant ssh app        # Backend server
+vagrant ssh web1       # Frontend server 1
+vagrant ssh web2       # Frontend server 2
+vagrant ssh lb         # Load balancer
+vagrant ssh backup     # Backup server
+vagrant ssh cicd       # CI/CD server
+vagrant ssh monitoring # Monitoring server
+
+# Direct SSH
+ssh devops@192.168.56.11  # Backend
+ssh devops@192.168.56.12  # Frontend 1
+ssh devops@192.168.56.13  # Frontend 2
 ssh devops@192.168.56.14  # Load balancer
-ssh devops@192.168.56.15  # Backup server
-ssh devops@192.168.56.16  # CI/CD server
-ssh devops@192.168.56.17  # Monitoring/Logging server
+ssh devops@192.168.56.15  # Backup
+ssh devops@192.168.56.16  # CI/CD
+ssh devops@192.168.56.17  # Monitoring
 ```
 
-Or use Vagrant:
+---
 
-```bash
-vagrant ssh app
-vagrant ssh web1
-vagrant ssh web2
-vagrant ssh lb
-vagrant ssh backup
-vagrant ssh cicd
-vagrant ssh monitoring
-```
+## 📊 Monitoring & Alerting
 
-## Monitoring & Alerting
+### Dashboards
 
-### Available Metrics
+Access Grafana at http://192.168.56.17:3000
 
-The system collects and visualizes:
-
-- **VM Metrics**: CPU, memory, disk usage, network I/O
-- **Container Metrics**: Docker container resources
-- **Application Metrics**: API response times, error rates, request counts
-- **Load Balancer**: Request distribution, upstream health
-- **Backup Status**: Backup success/failure, disk usage
-
-### Grafana Dashboards
-
-Pre-configured dashboards available at http://192.168.56.17:3000:
-
-1. **VM Performance**: All server metrics
+**Available Dashboards:**
+1. **VM Performance**: CPU, memory, disk, network for all VMs
 2. **Container Metrics**: Docker resource usage
-3. **Load Balancer Stats**: Traffic distribution
-4. **Application Performance**: API metrics
+3. **Load Balancer Stats**: Request distribution and health
+4. **Application Performance**: API response times and errors
 5. **Backup Status**: Backup health monitoring
 
-### Alert Rules
+### Alerts
 
-Alerts are configured for:
+Configured alerts (sent via email):
 
 **Infrastructure:**
 - CPU > 80% for 5 minutes
 - Memory > 90% for 5 minutes
-- Disk free < 20%
+- Disk space < 20%
 - VM unreachable
 
 **Containers:**
 - Container restarts > 3 in 15 minutes
 - Container memory > 80% of limit
-- Backend/Frontend container down
+- Backend/Frontend down
 
 **Application:**
-- API error rate spike
-- High response latency
+- High error rate
+- Slow response times
 
 **Backup:**
 - Backup failure
-- Backup disk > 80%
-
-**Jenkins:**
-- Build failure
-- Agent disconnected
-
-Alerts are sent via email (configured in `.env`).
+- Backup disk full
 
 ### Testing Alerts
 
 ```bash
-# CPU alert
+# Trigger CPU alert
 ssh devops@192.168.56.11 "stress-ng --cpu 4 --timeout 360s"
 
-# Memory alert
+# Trigger memory alert
 ssh devops@192.168.56.11 "stress-ng --vm 2 --vm-bytes 90% --timeout 360s"
 
-# Disk alert
-ssh devops@192.168.56.11 "fallocate -l 10G /tmp/large_file.img"
-
-# View alerts
+# View active alerts
 curl http://192.168.56.17:9093/api/v2/alerts | jq
 ```
 
-## Centralized Logging
+### Logs
 
-### Log Collection
+Access Kibana at http://192.168.56.17:5601
 
-**Filebeat** is deployed on all VMs and forwards logs to Logstash:
-- System logs (/var/log/syslog, /var/log/auth.log)
+**Available Logs:**
+- System logs (syslog, auth.log)
+- Application logs (backend, frontend)
 - Docker container logs
-- Application logs
+- Nginx access/error logs
+- Jenkins build logs
 
-**Logstash** parses and enriches logs, then stores in Elasticsearch.
-
-**Kibana** provides search and visualization at http://192.168.56.17:5601.
-
-### Viewing Logs
-
+**Search Examples:**
 ```bash
-# Query logs via Elasticsearch
-curl 'http://192.168.56.17:9200/_search?q=message:error&pretty'
+# Search for errors
+message: "error" AND severity: "ERROR"
 
-# Access Kibana for visual analysis
-open http://192.168.56.17:5601
+# Filter by service
+container.name: "backend-api"
+
+# Time range
+@timestamp: [now-1h TO now]
 ```
 
-### Pre-configured Kibana Dashboards
+---
 
-1. **System Overview**: Log volume, top processes
-2. **Security Events**: Authentication attempts, firewall blocks
-3. **Docker Logs**: Container events and errors
-4. **Application Logs**: API requests and errors
+## 🔄 CI/CD Pipeline
 
-## CI/CD Pipeline
+### Initial Setup
 
-### Jenkins Setup
-
-1. **Access Jenkins** at http://localhost:9090
-2. **Get initial password**:
+1. **Access Jenkins**
    ```bash
+   # Open browser
+   http://localhost:9090
+   
+   # Get initial password
    vagrant ssh cicd -c "sudo cat /var/lib/jenkins/secrets/initialAdminPassword"
    ```
-3. **Install suggested plugins**
-4. **Create admin user**
-5. **Configure credentials** for Git and server access
+
+2. **Install Plugins**
+   - Select "Install suggested plugins"
+   - Wait for installation to complete
+
+3. **Create Admin User**
+   - Username: admin
+   - Password: <your-password>
+   - Email: <your-email>
+
+4. **Configure Credentials**
+   - Navigate to: Manage Jenkins → Credentials
+   - Add SSH key for server access
+   - Add Git credentials (if using private repo)
+
+### Create Pipeline Job
+
+1. Click "New Item"
+2. Name: `automation-alchemy-pipeline`
+3. Type: "Pipeline"
+4. Configure:
+   - **Build Triggers**: Poll SCM
+   - **Schedule**: `H/2 * * * *` (every 2 minutes)
+   - **Pipeline Definition**: Pipeline script from SCM
+   - **SCM**: Git
+   - **Repository URL**: Your Git repository
+   - **Script Path**: `cicd/Jenkinsfile`
+5. Save
 
 ### Pipeline Features
 
-- ✅ **Code Quality**: Pylint, Flake8 linting
-- ✅ **Security Scanning**: Bandit, Safety vulnerability checks
-- ✅ **Docker Build**: Build backend and frontend images
-- ✅ **Deployment**: Automated deployment to all servers
-- ✅ **Health Checks**: Verify deployment success
-- ✅ **Rollback**: Automatic rollback on failure
-- ✅ **Notifications**: Build status logging
+The pipeline automatically:
+1. ✅ Checks out code from Git
+2. ✅ Runs Pylint and Flake8 linting
+3. ✅ Performs security scans (Bandit, Safety)
+4. ✅ Builds Docker images
+5. ✅ Runs tests
+6. ✅ Deploys to all servers
+7. ✅ Verifies deployment health
+8. ✅ Rolls back on failure
 
-### Create Jenkins Pipeline Job
+### Manual Deployment
 
-1. Access Jenkins web interface
-2. Click **"New Item"**
-3. Enter name: **"automation-alchemy-pipeline"**
-4. Select **"Pipeline"**
-5. Under **Pipeline** section:
-   - Triggers: Poll SCM
-    - Schedule: H/2 * * * *  
-   - Definition: **Pipeline script from SCM**
-   - SCM: **Git**
-   - Repository URL: Your Git repository
-   - Script Path: **cicd/Jenkinsfile**
-6. Click **Save**
+```bash
+# Deploy manually
+./scripts/deploy_all.sh
 
-### Trigger Deployment
+# Check deployment
+curl http://192.168.56.11:5000/version
+curl http://192.168.56.12:8080/health
+```
 
-Once configured, any Git push will automatically:
-1. Checkout code
-2. Run linting and security scans
-3. Build Docker images
-4. Run tests
-5. Deploy to all servers
-6. Verify deployment health
-7. Rollback on failure
+### Rollback
 
-## Backup and Restore
+```bash
+# Rollback to previous version
+./scripts/rollback.sh
 
-### Automatic Backups
+# Rollback to specific build
+./scripts/rollback.sh <build-number>
+```
 
-Backups run weekly on Sundays at 2 AM:
-- Full system backup (code, Docker images, configurations)
-- 4-week retention policy
-- Stored on backup server (192.168.56.15)
+---
+
+## 💾 Backup & Restore
+
+### Backup Schedule
+
+- **Frequency**: Weekly (Sunday 2:00 AM)
+- **Retention**: 4 weeks
+- **Location**: `/backup/` on backup server
+- **Method**: rsync + tar compression
 
 ### Manual Backup
 
 ```bash
+# Trigger manual backup
 vagrant ssh backup -c "sudo /opt/backup-scripts/backup_full.sh"
+
+# Check backup status
+vagrant ssh backup -c "ls -lh /backup/"
 ```
 
-### Restore from Backup
+### Restore
 
 ```bash
-# List available backups
-vagrant ssh backup -c "ls -lh /backup/full/"
+# Full system restore
+vagrant ssh backup -c "sudo /opt/backup-scripts/restore_full.sh"
 
-# Restore specific backup
-vagrant ssh backup -c "sudo /opt/backup-scripts/restore_full.sh /backup/full/backup-YYYYMMDD-HHMMSS.tar.gz"
+# Restore specific VM
+vagrant ssh backup -c "sudo /opt/backup-scripts/restore_vm.sh app"
 ```
 
-## Testing
-
-### Load Balancer Distribution
+### VM Snapshots
 
 ```bash
-# Send 100 requests
-for i in {1..100}; do
-  curl -s http://192.168.56.14/ | grep "Served by"
-done | sort | uniq -c
+# Create snapshots of all VMs
+./scripts/take_snapshot.sh
+
+# Restore from snapshots
+./scripts/restore_from_snapshot.sh
 ```
 
-### API Health Checks
+---
+
+## 🔍 Troubleshooting
+
+### Common Issues
+
+#### VMs Won't Start
+
+```bash
+# Check libvirt status
+sudo systemctl status libvirtd
+
+# Restart libvirt
+sudo systemctl restart libvirtd
+
+# Destroy and recreate
+vagrant destroy -f
+vagrant up
+```
+
+#### Application Not Responding
+
+```bash
+# Check container status
+vagrant ssh app -c "docker ps"
+
+# View logs
+vagrant ssh app -c "docker logs backend-api"
+vagrant ssh web1 -c "docker logs frontend-app"
+
+# Restart containers
+vagrant ssh app -c "docker restart backend-api"
+```
+
+#### No Metrics in Grafana
+
+```bash
+# Check Prometheus targets
+curl http://192.168.56.17:9090/api/v1/targets | jq
+
+# Verify exporters
+curl http://192.168.56.11:9100/metrics
+curl http://192.168.56.11:8080/metrics
+
+# Restart Prometheus
+vagrant ssh monitoring -c "docker restart prometheus"
+```
+
+#### No Logs in Kibana
+
+```bash
+# Check Elasticsearch
+curl http://192.168.56.17:9200/_cluster/health?pretty
+
+# Verify Filebeat
+vagrant ssh app -c "sudo systemctl status filebeat"
+
+# Check indices
+curl http://192.168.56.17:9200/_cat/indices?v
+```
+
+#### Jenkins Build Fails
+
+```bash
+# View Jenkins logs
+vagrant ssh cicd -c "sudo journalctl -u jenkins -n 100"
+
+# Check SSH connectivity
+vagrant ssh cicd
+ssh devops@192.168.56.11 "docker ps"
+
+# Verify credentials
+# Jenkins → Manage Jenkins → Credentials
+```
+
+### View Logs
+
+```bash
+# Backend logs
+vagrant ssh app -c "docker logs backend-api --tail 50"
+
+# Frontend logs
+vagrant ssh web1 -c "docker logs frontend-app --tail 50"
+
+# Nginx logs
+vagrant ssh lb -c "sudo tail -100 /var/log/nginx/error.log"
+
+# Adaptive LB logs
+vagrant ssh lb -c "sudo journalctl -u adaptive-lb -f"
+
+# Prometheus logs
+vagrant ssh monitoring -c "docker logs prometheus --tail 50"
+
+# Filebeat logs
+vagrant ssh app -c "sudo journalctl -u filebeat -n 50"
+```
+
+### Health Checks
 
 ```bash
 # Backend health
@@ -452,365 +673,186 @@ curl http://192.168.56.11:5000/health
 curl http://192.168.56.12:8080/health
 curl http://192.168.56.13:8080/health
 
-# Version check
-curl http://192.168.56.11:5000/version
-```
-
-### Adaptive Load Balancing
-
-```bash
-# Check load balancer stats
+# Load balancer stats
 curl http://192.168.56.14/stats
 
-# Monitor weight adjustments
-ssh devops@192.168.56.14 "sudo journalctl -u adaptive-lb -f"
-```
+# Prometheus targets
+curl http://192.168.56.17:9090/api/v1/targets
 
-### Performance Testing
-
-```bash
-# Install Apache Bench
-sudo apt install apache2-utils
-
-# Run load test
-ab -n 1000 -c 10 http://192.168.56.14/
-```
-
-### Monitoring Tests
-
-```bash
-# Check Prometheus targets
-curl http://192.168.56.17:9090/api/v1/targets | jq '.data.activeTargets[] | {job: .labels.job, health: .health}'
-
-# Query metrics
-curl 'http://192.168.56.17:9090/api/v1/query?query=up' | jq
-
-# Check Elasticsearch health
+# Elasticsearch health
 curl http://192.168.56.17:9200/_cluster/health?pretty
 ```
 
-## Rollback
+---
 
-If a deployment fails, you can manually rollback:
+## 📁 Project Structure
 
-```bash
-# Rollback to previous version
-./scripts/rollback.sh
-
-# Rollback to specific version
-./scripts/rollback.sh <build-number>
+```
+automation-alchemy/
+├── README.md                   # This file
+├── answers.md                  # Detailed checklist answers
+├── MONITORING.md               # Monitoring setup guide
+├── spec.md                     # Project specification
+├── sherlock_checklist.md       # Implementation checklist
+├── Vagrantfile                 # VM definitions
+├── .env.example                # Environment variables template
+├── .env                        # Your config (gitignored)
+├── nginx_lb.conf               # Load balancer config
+│
+├── backend/                    # Backend API
+│   ├── app.py                 # Flask application
+│   ├── Dockerfile             # Container image
+│   ├── requirements.txt       # Python dependencies
+│   └── version.txt            # Version tracking
+│
+├── frontend/                   # Frontend application
+│   ├── app.py                 # Flask application
+│   ├── index.html             # Web interface
+│   ├── styles.css             # Styling
+│   ├── Dockerfile             # Container image
+│   ├── requirements.txt       # Python dependencies
+│   └── version.txt            # Version tracking
+│
+├── monitoring/                 # Monitoring stack
+│   ├── docker-compose.yml     # All monitoring services
+│   ├── prometheus/
+│   │   ├── prometheus.yml     # Scrape configuration
+│   │   └── alerts/            # Alert rules
+│   ├── alertmanager/
+│   │   ├── alertmanager.yml.example  # Template
+│   │   └── alertmanager.yml   # Generated config (gitignored)
+│   └── grafana/
+│       ├── provisioning/      # Auto-provisioning
+│       └── dashboards/        # Dashboard JSONs
+│
+├── logging/                    # Logging stack
+│   ├── logstash/
+│   │   ├── pipeline/
+│   │   │   └── logstash.conf  # Log parsing rules
+│   │   └── config/
+│   │       └── logstash.yml
+│   └── filebeat/
+│       └── filebeat.yml       # Log forwarding config
+│
+├── kubernetes/                 # Kubernetes manifests
+│   ├── backend/               # Backend deployment
+│   ├── frontend/              # Frontend deployment
+│   ├── ingress/               # Ingress controller
+│   ├── monitoring/            # Monitoring in K8s
+│   └── storage/               # Persistent volumes
+│
+├── scripts/                    # Automation scripts
+│   ├── deploy_everything.sh   # One-click deployment
+│   ├── deploy_all.sh          # Deploy app components
+│   ├── deploy_backend.sh      # Deploy backend
+│   ├── deploy_frontend.sh     # Deploy frontend
+│   ├── deploy_backup.sh       # Configure backups
+│   ├── deploy_cicd.sh         # Setup CI/CD
+│   ├── deploy_monitoring.sh   # Deploy monitoring
+│   ├── deploy_logging.sh      # Deploy logging
+│   ├── deploy_exporters.sh    # Install exporters
+│   ├── setup_kubernetes.sh    # Deploy to K8s
+│   ├── generate_wireguard.sh  # VPN configuration
+│   ├── generate_alertmanager_config.sh  # Alert config
+│   ├── rollback.sh            # Rollback deployment
+│   ├── take_snapshot.sh       # VM snapshots
+│   └── restore_from_snapshot.sh  # Restore snapshots
+│
+├── backup/scripts/             # Backup system
+│   ├── backup_full.sh         # Full backup
+│   ├── restore_full.sh        # Full restore
+│   └── setup_cron.sh          # Schedule backups
+│
+├── cicd/                       # CI/CD pipeline
+│   └── Jenkinsfile            # Pipeline definition
+│
+├── enhanced-loadbalancer/      # Adaptive load balancer
+│   └── adaptive-lb-controller/
+│       ├── adaptive_lb.py     # Weight adjustment logic
+│       ├── Dockerfile
+│       └── requirements.txt
+│
+└── wireguard/                  # VPN configs (generated)
+    ├── app.conf
+    ├── web1.conf
+    ├── web2.conf
+    ├── lb.conf
+    ├── backup.conf
+    ├── cicd.conf
+    └── monitoring.conf
 ```
 
-The Jenkins pipeline automatically rolls back on deployment failure.
+---
 
-## Troubleshooting
-
-### View Service Logs
-
-```bash
-# Backend logs
-vagrant ssh app -c "docker logs backend-api"
-
-# Frontend logs
-vagrant ssh web1 -c "docker logs frontend-app"
-
-# Nginx logs
-vagrant ssh lb -c "sudo tail -f /var/log/nginx/error.log"
-
-# Jenkins logs
-vagrant ssh cicd -c "sudo journalctl -u jenkins -f"
-
-# Adaptive load balancer logs
-vagrant ssh lb -c "sudo journalctl -u adaptive-lb -f"
-
-# Prometheus logs
-vagrant ssh monitoring -c "docker logs prometheus"
-
-# Filebeat logs
-vagrant ssh app -c "sudo journalctl -u filebeat -f"
-```
-
-### Restart Services
-
-```bash
-# Restart backend
-vagrant ssh app -c "docker restart backend-api"
-
-# Restart frontend
-vagrant ssh web1 -c "docker restart frontend-app"
-vagrant ssh web2 -c "docker restart frontend-app"
-
-# Restart load balancer
-vagrant ssh lb -c "sudo systemctl restart nginx adaptive-lb"
-
-# Restart Jenkins
-vagrant ssh cicd -c "sudo systemctl restart jenkins"
-
-# Restart monitoring stack
-vagrant ssh monitoring -c "cd /opt/monitoring && docker-compose restart"
-```
-
-### Check Firewall Rules
-
-```bash
-vagrant ssh app -c "sudo ufw status verbose"
-```
-
-### Rebuild VM
-
-If a VM is corrupted:
-
-```bash
-vagrant destroy app
-vagrant up app
-./scripts/deploy_backend.sh
-```
-
-### Monitoring Issues
-
-```bash
-# No metrics in Grafana
-ssh devops@192.168.56.17
-curl http://prometheus:9090/api/v1/targets  # Check Prometheus targets
-
-# No logs in Kibana
-curl http://192.168.56.17:9200/_cat/indices?v  # Check Elasticsearch indices
-sudo systemctl status filebeat  # Check Filebeat on source VM
-```
-
-## Cleanup
+## 🧹 Cleanup
 
 ### Stop VMs
 
 ```bash
+# Stop all VMs
 vagrant halt
+
+# Stop specific VM
+vagrant halt app
 ```
 
 ### Destroy Everything
 
 ```bash
+# Remove all VMs and configs
 vagrant destroy -f
+
+# Clean up generated files
 rm -rf .vagrant/ wireguard/
+
+# Keep monitoring config if regenerating
+# rm monitoring/alertmanager/alertmanager.yml
 ```
 
-## Security Features
-
-- ✅ **SSH key-only authentication** (passwords disabled)
-- ✅ **Root login disabled**
-- ✅ **UFW firewall** with default-deny policy
-- ✅ **Fail2Ban** intrusion prevention system
-- ✅ **WireGuard VPN** encrypted mesh network
-- ✅ **Automatic security updates**
-- ✅ **Secure file permissions** (umask 027)
-- ✅ **Minimal attack surface** (only necessary ports open)
-- ✅ **Secrets management** (environment variables, not committed)
-
-## Technologies Used
-
-- **Automation**: Vagrant, Bash scripting
-- **Virtualization**: KVM/libvirt
-- **Containerization**: Docker, Docker Compose
-- **Orchestration**: Kubernetes (Minikube)
-- **Web Servers**: Nginx (load balancer), Flask (application)
-- **Monitoring**: Prometheus, Grafana, Node Exporter
-- **Logging**: ELK Stack (Elasticsearch, Logstash, Kibana), Filebeat
-- **Alerting**: Alertmanager
-- **CI/CD**: Jenkins with pipeline-as-code
-- **VPN**: WireGuard
-- **Security**: UFW, Fail2Ban, SSH hardening
-- **Backup**: rsync, tar, cron
-
-## Project Structure
-
-```
-automation-alchemy/
-├── Vagrantfile                 # VM definitions and provisioning
-├── README.md                   # This file
-├── .env.example                # Environment variables template
-├── .gitignore                  # Git ignore rules
-├── nginx_lb.conf               # Nginx load balancer configuration
-├── answers.md                  # Detailed answers to all checklist items
-├── MONITORING.md               # Monitoring setup documentation
-├── spec.md                     # Project specification
-├── sherlock_checklist.md       # Implementation checklist
-├── backend/                    # Backend API application
-│   ├── Dockerfile
-│   ├── app.py
-│   ├── version.txt
-│   └── requirements.txt
-├── frontend/                   # Frontend web application
-│   ├── Dockerfile
-│   ├── app.py
-│   ├── index.html
-│   ├── styles.css
-│   ├── version.txt
-│   └── requirements.txt
-├── monitoring/                 # Monitoring stack configuration
-│   ├── docker-compose.yml
-│   ├── prometheus/
-│   │   ├── prometheus.yml
-│   │   └── alerts/
-│   ├── alertmanager/
-│   │   ├── alertmanager.yml.example
-│   │   └── alertmanager.yml  (generated, not in git)
-│   └── grafana/
-│       ├── provisioning/
-│       └── dashboards/
-├── logging/                    # Logging stack configuration
-│   ├── logstash/
-│   │   ├── pipeline/
-│   │   └── config/
-│   └── filebeat/
-│       └── filebeat.yml
-├── kubernetes/                 # Kubernetes manifests
-│   ├── backend/
-│   ├── frontend/
-│   ├── ingress/
-│   └── ...
-├── scripts/                    # Deployment and automation scripts
-│   ├── deploy_everything.sh    # One-click full deployment
-│   ├── deploy_all.sh           # Deploy all application components
-│   ├── deploy_backend.sh       # Deploy backend API
-│   ├── deploy_frontend.sh      # Deploy frontend application
-│   ├── deploy_backup.sh        # Configure backup system
-│   ├── deploy_cicd.sh          # Set up CI/CD server
-│   ├── setup_kubernetes.sh     # Deploy to Kubernetes
-│   ├── generate_wireguard.sh   # Generate VPN configurations
-│   ├── generate_alertmanager_config.sh  # Generate alertmanager config
-│   ├── rollback.sh             # Rollback to previous version
-│   ├── take_snapshot.sh        # Take VM snapshots
-│   └── restore_from_snapshot.sh # Restore from snapshots
-├── backup/scripts/             # Backup system scripts
-│   ├── backup_full.sh          # Full system backup
-│   ├── restore_full.sh         # Full system restore
-│   └── setup_cron.sh           # Configure backup schedule
-├── cicd/                       # CI/CD pipeline configuration
-│   └── Jenkinsfile             # Jenkins pipeline definition
-└── enhanced-loadbalancer/      # Adaptive load balancer
-    └── adaptive-lb-controller/
-        ├── adaptive_lb.py
-        ├── Dockerfile
-        └── requirements.txt
-```
-
-## Performance Metrics
-
-- **Startup Time**: ~60-120 minutes (first run with downloads)
-- **Deployment Time**: ~2-3 minutes (application updates)
-- **Total VM Resources**: 16GB RAM, 8 vCPUs
-- **Monitoring VM**: 4GB RAM, 2 vCPUs
-- **Backup Time**: ~5 minutes (full system)
-- **Restore Time**: ~10 minutes (full system)
-- **Average Response Time**: <100ms
-- **Metrics Retention**: 15 days (Prometheus)
-- **Logs Retention**: 30 days (Elasticsearch)
-
-## Monitoring & Observability
-
-The infrastructure provides comprehensive observability:
-
-### Metrics (Prometheus/Grafana)
-- CPU usage, frequency, and load
-- Memory usage (total, used, available)
-- Disk I/O and usage
-- Network throughput
-- Docker container stats
-- Application-specific metrics
-- System uptime and load
-
-### Logs (ELK Stack)
-- System logs (syslog, auth.log)
-- Application logs
-- Docker container logs
-- Nginx access and error logs
-- Jenkins build logs
-- Centralized search and analysis
-
-### Alerts
-- Real-time notifications via email
-- Threshold-based alerts
-- Trend-based alerts
-- Alert grouping and deduplication
-- Configurable alert routes
-
-## High Availability Features
-
-- **Load Balancing**: Distributes traffic across 2 web servers
-- **Adaptive Weighting**: Automatically adjusts based on server load
-- **Health Checks**: Monitors server health and removes unhealthy nodes
-- **Auto-restart**: Docker containers restart on failure
-- **Backup & Restore**: Weekly automated backups with quick restore
-- **Rollback**: Quick rollback to previous working version
-- **Monitoring**: 24/7 metrics collection and alerting
-- **Centralized Logging**: All logs in one place for troubleshooting
-
-## Quick Reference Card
-
-### Essential Commands
+### Start Fresh
 
 ```bash
-# Start everything
-./scripts/deploy_everything.sh
-
-# Stop all VMs
-vagrant halt
-
-# Restart a VM
-vagrant reload app
-
-# Check VM status
-vagrant status
-
-# Deploy application
-./scripts/deploy_all.sh
-
-# Manual backup
-vagrant ssh backup -c "sudo /opt/backup-scripts/backup_full.sh"
-
-# View logs
-vagrant ssh app -c "docker logs backend-api"
-
-# Rollback
-./scripts/rollback.sh
-
-# Destroy everything
+# Complete cleanup and redeploy
 vagrant destroy -f
+rm -rf .vagrant/ wireguard/
+./scripts/deploy_everything.sh
 ```
-
-### Port Reference
-
-| Service | VM | Port | Access |
-|---------|-----|------|--------|
-| Load Balancer | lb | 80 | http://localhost:8080 |
-| Backend API | app | 5000 | http://192.168.56.11:5000 |
-| Frontend | web1 | 8080 | http://192.168.56.12:8080 |
-| Frontend | web2 | 8080 | http://192.168.56.13:8080 |
-| Jenkins | cicd | 8080 | http://localhost:9090 |
-| Grafana | monitoring | 3000 | http://192.168.56.17:3000 |
-| Prometheus | monitoring | 9090 | http://192.168.56.17:9090 |
-| Alertmanager | monitoring | 9093 | http://192.168.56.17:9093 |
-| Kibana | monitoring | 5601 | http://192.168.56.17:5601 |
-| Elasticsearch | monitoring | 9200 | http://192.168.56.17:9200 |
-| SSH | all | 22 | ssh devops@192.168.56.X |
-| WireGuard | all | 51820 | VPN mesh network |
-
-### Key File Locations
-
-| Component | Path |
-|-----------|------|
-| Backend App | [`backend/app.py`](backend/app.py) |
-| Frontend App | [`frontend/app.py`](frontend/app.py) |
-| Prometheus Config | [`monitoring/prometheus/prometheus.yml`](monitoring/prometheus/prometheus.yml) |
-| Alert Rules | [`monitoring/prometheus/alerts/`](monitoring/prometheus/alerts/) |
-| Grafana Dashboards | [`monitoring/grafana/dashboards/`](monitoring/grafana/dashboards/) |
-| Logstash Config | [`logging/logstash/pipeline/logstash.conf`](logging/logstash/pipeline/logstash.conf) |
-| Filebeat Config | [`logging/filebeat/filebeat.yml`](logging/filebeat/filebeat.yml) |
-| Jenkins Pipeline | [`cicd/Jenkinsfile`](cicd/Jenkinsfile) |
-| Kubernetes Manifests | [`kubernetes/`](kubernetes/) |
 
 ---
 
-**Author**: Automation Alchemy Team  
-**Version**: 2.0  
-**Last Updated**: December 2025  
-**License**: MIT
+
+## 🤝 Support
+
+### Getting Help
+
+1. Check [Troubleshooting](#troubleshooting) section
+2. Review logs for specific errors
+3. Verify all prerequisites are installed
+4. Ensure `.env` is configured correctly
+5. Check VM resources (RAM, disk space)
+
+### Common Questions
+
+**Q: Why is deployment so slow?**
+A: First run downloads base images (~5GB). Subsequent runs are faster.
+
+**Q: Why do I need 16GB RAM?**
+A: Monitoring VM (Prometheus, Grafana, ELK) requires 4GB alone.
+
+**Q: Can I reduce VM count?**
+A: Yes, but you'll lose high availability and monitoring capabilities.
+
+**Q: How do I update the application?**
+A: Push to Git (if Jenkins is configured) or run `./scripts/deploy_all.sh`
+
+**Q: Are passwords secure?**
+A: Yes. `.env` is gitignored, SSH uses keys only, VPN encrypts traffic.
+
+---
+
+
+## 👨‍💻 Author
+
+Orvet Priimägi
+
+---

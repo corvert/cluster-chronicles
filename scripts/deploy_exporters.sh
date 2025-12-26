@@ -119,7 +119,7 @@ SCRIPT_EOF
   # Copy filebeat configuration
   echo "Copying Filebeat configuration to ${VM_NAME}..."
   scp -o StrictHostKeyChecking=no logging/filebeat/filebeat.yml devops@${VM_IP}:/tmp/
-  ssh -o StrictHostKeyChecking=no devops@${VM_IP} "echo '${SUDO_PASS}' | sudo -S bash -c 'mv /tmp/filebeat.yml /etc/filebeat/filebeat.yml && chmod 600 /etc/filebeat/filebeat.yml && systemctl restart filebeat'"
+  ssh -o StrictHostKeyChecking=no devops@${VM_IP} "echo '${SUDO_PASS}' | sudo -S bash -c 'mv /tmp/filebeat.yml /etc/filebeat/filebeat.yml && chown root:root /etc/filebeat/filebeat.yml && chmod 600 /etc/filebeat/filebeat.yml && systemctl restart filebeat'"
   
   # Cleanup local temp script
   rm -f /tmp/install_exporters_${VM_NAME}.sh
