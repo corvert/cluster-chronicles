@@ -1,0 +1,195 @@
+groups:
+  - name: advanced_alerting
+    interval: 30s
+    rules:
+      # TREND-BASED: Predict future CPU exhaustion
+      - alert: CPUExhaustionPredicted
+        expr: |
+          predict_linear(
+            node_cpu_seconds_total{mode="idle"}[1h], 
+            3600
+          ) < 0.1
+        for: 5m
+        labels:
+          severity: warning
+          type: predictive
+        annotations:
+          summary: "CPU exhaustion predicted on {{ $labels.instance }}"
+          description: "Based on current trends, CPU will be exhausted in ~1 hour on {{ $labels.instance }}"
+          runbook_url: "https://runbooks.example.com/cpu-exhaustion"
+
+      # COMBINATION: High resource usage + high error rate
+      - alert: SystemUnderStress
+        expr: |
+          (
+            (100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)) > 70
+            and
+            (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes * 100 > 80
+            and
+            rate(node_network_receive_errs_total[5m]) > 0
+          )
+        for: 3m
+        labels:
+          severity: critical
+          type: composite
+        annotations:
+          summary: "System under stress on {{ $labels.instance }}"
+          description: "Multiple indicators show system distress: High CPU (>70%), High Memory (>80%), and network errors"
+
+      # ANOMALY DETECTION: Disk filling faster than normal
+      - alert: DiskFillingAbnormally
+        expr: |
+          (
+            deriv(node_filesystem_free_bytes{mountpoint="/"}[1h])
+            < 
+            avg_over_time(deriv(node_filesystem_free_bytes{mountpoint="/"}[1h])[7d:1h]) * 2
+          )
+          and
+          deriv(node_filesystem_free_bytes{mountpoint="/"}[1h]) < 0
+        for: 10m
+        labels:
+          severity: warning
+          type: anomaly
+        annotations:
+          summary: "Abnormal disk consumption on {{ $labels.instance }}"
+          description: "Disk is filling 2x faster than weekly average - possible disk space leak"
+
+      # CORRELATION: Container restarts + memory pressure
+      - alert: ContainerMemoryPressureCausingRestarts
+        expr: |
+          (
+            rate(container_cpu_cfs_throttled_seconds_total{id=~"/system.slice/docker-.*"}[5m]) > 0.1
+            and
+            container_memory_usage_bytes{id=~"/system.slice/docker-.*"} 
+            / 
+            container_spec_memory_limit_bytes{id=~"/system.slice/docker-.*"} 
+            > 0.85
+          )
+          and on(instance)
+          (
+            changes(container_start_time_seconds{id=~"/system.slice/docker-.*"}[10m]) > 2
+          )
+        for: 5m
+        labels:
+          severity: warning
+          type: correlation
+        annotations:
+          summary: "Container restarts due to memory pressure on {{ $labels.instance }}"
+          description: "Container {{ $labels.name }} is being throttled and restarting - memory limit may be too low"
+
+      # MULTI-CONDITION: Backend degradation (slow + errors + high traffic)
+      - alert: BackendDegrading
+        expr: |
+          (
+            histogram_quantile(0.95, 
+              rate(flask_http_request_duration_seconds_bucket[5m])
+            ) > 2
+            and
+            rate(flask_http_request_total{status=~"5.."}[5m]) 
+            / 
+            rate(flask_http_request_total[5m]) 
+            > 0.05
+            and
+            rate(flask_http_request_total[5m]) > 10
+          )
+        for: 3m
+        labels:
+          severity: warning
+          type: performance
+        annotations:
+          summary: "Backend API degrading on {{ $labels.instance }}"
+          description: "P95 latency >2s ({{ $value }}s), error rate >5%, and high traffic detected"
+
+      # ADVANCED AGGREGATION: Cluster-wide memory pressure
+      - alert: ClusterMemoryPressure
+        expr: |
+          (
+            sum(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) 
+            / 
+            sum(node_memory_MemTotal_bytes)
+          ) * 100 > 75
+          and
+          count(
+            (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) 
+            / 
+            node_memory_MemTotal_bytes 
+            > 0.85
+          ) >= 3
+        for: 5m
+        labels:
+          severity: critical
+          type: cluster
+        annotations:
+          summary: "Cluster-wide memory pressure detected"
+          description: "Overall cluster memory >75% AND 3+ nodes individually >85% - cluster scaling needed"
+
+      # RATE CHANGE: Sudden traffic spike
+      - alert: TrafficSpikeAnomaly
+        expr: |
+          rate(flask_http_request_total[5m])
+          >
+          (
+            avg_over_time(flask_http_request_total[1h]) 
+            / 
+            3600
+          ) * 3
+        for: 2m
+        labels:
+          severity: info
+          type: traffic
+        annotations:
+          summary: "Unusual traffic spike on {{ $labels.instance }}"
+          description: "Request rate is 3x higher than hourly average ({{ $value }} req/s) - possible attack or viral event"
+
+      # AVAILABILITY DEGRADATION: Multiple services failing
+      - alert: InfrastructureDegrading
+        expr: |
+          (
+            count(up{job=~"node-exporter|backend-api|frontend-app"} == 0) >= 2
+            or
+            (
+              avg(up{job=~"node-exporter|backend-api|frontend-app"}) < 0.8
+              and
+              count(up{job=~"node-exporter|backend-api|frontend-app"}) > 5
+            )
+          )
+        for: 2m
+        labels:
+          severity: critical
+          type: availability
+        annotations:
+          summary: "Infrastructure experiencing widespread issues"
+          description: "Multiple services down or <80% availability across cluster - investigate immediately"
+
+      # LONG-TERM TREND: Capacity planning alert
+      - alert: DiskExhaustionIn7Days
+        expr: |
+          predict_linear(
+            node_filesystem_avail_bytes{mountpoint="/"}[24h], 
+            7*24*3600
+          ) < 0
+        for: 1h
+        labels:
+          severity: warning
+          type: capacity
+        annotations:
+          summary: "Disk will be full in ~7 days on {{ $labels.instance }}"
+          description: "Based on 24h trend, disk will run out in approximately 7 days - plan capacity increase"
+
+      # ERROR RATE SPIKE with context
+      - alert: ErrorRateElevatedWithLatency
+        expr: |
+          rate(flask_http_request_total{status=~"5.."}[5m])
+          >
+          (
+            avg_over_time(flask_http_request_total{status=~"5.."}[1h])
+            /
+            3600
+          ) * 5
+        for: 2m
+        labels:
+          severity: critical
+          type: error_correlation
+        annotations:
+          summary: "Error spike with high latency on {{ $labels.instance }}"
+          description: "Error rate 5x normal - backend may be overloaded or failing"
