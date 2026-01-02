@@ -7,7 +7,7 @@ pipeline {
         WEB2_SERVER = '192.168.56.13'
         LB_SERVER = '192.168.56.14'
         BUILD_VERSION = "${BUILD_NUMBER}"
-        DEPLOY_K8S = "${env.DEPLOY_K8S ?: 'true'}"
+        DEPLOY_K8S = "${env.DEPLOY_K8S ?: 'false'}"
     }
     
     stages {
