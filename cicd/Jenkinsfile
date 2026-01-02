@@ -202,8 +202,11 @@ pipeline {
         }
         
         stage('Deploy') {
+            when {
+                expression { return env.DEPLOY_K8S != 'true' }
+            }
             steps {
-                echo 'Deploying application...'
+                echo 'Deploying application to VMs...'
                 script {
                     // Deploy backend
                     sh '''
@@ -245,8 +248,11 @@ ENDSSH
         }
         
         stage('Verify Deployment') {
+            when {
+                expression { return env.DEPLOY_K8S != 'true' }
+            }
             steps {
-                echo 'Verifying deployment...'
+                echo 'Verifying VM deployment...'
                 sh '''
                     # Wait for services to start
                     sleep 10
@@ -267,8 +273,11 @@ ENDSSH
         }
 
         stage('Deploy Monitoring Agents') {
+            when {
+                expression { return env.DEPLOY_K8S != 'true' }
+            }
             steps {
-                echo 'Deploying monitoring and logging agents...'
+                echo 'Deploying monitoring and logging agents to VMs...'
                 script {
                     // Try to load credentials if they exist
                     def credentialsExist = false
