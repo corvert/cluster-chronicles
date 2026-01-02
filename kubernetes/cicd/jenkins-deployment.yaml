@@ -34,6 +34,16 @@ spec:
           limits:
             memory: "2Gi"
             cpu: "1000m"
+        lifecycle:
+          postStart:
+            exec:
+              command:
+              - /bin/sh
+              - -c
+              - |
+                curl -LO "https://dl.k8s.io/release/v1.28.0/bin/linux/amd64/kubectl" && \
+                chmod +x kubectl && \
+                mv kubectl /usr/local/bin/ || true
         volumeMounts:
         - name: jenkins-home
           mountPath: /var/jenkins_home
