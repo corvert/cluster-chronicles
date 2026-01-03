@@ -16,9 +16,12 @@ spec:
         app: jenkins
     spec:
       serviceAccountName: jenkins
+      securityContext:
+        fsGroup: 1000
       containers:
       - name: jenkins
-        image: jenkins/jenkins:lts
+        image: jenkins-custom:latest
+        imagePullPolicy: Never
         ports:
         - containerPort: 8080
           name: http
@@ -27,6 +30,8 @@ spec:
         env:
         - name: JENKINS_OPTS
           value: "--prefix=/jenkins"
+        - name: DOCKER_HOST
+          value: "unix:///var/run/docker.sock"
         resources:
           requests:
             memory: "512Mi"
@@ -34,23 +39,19 @@ spec:
           limits:
             memory: "2Gi"
             cpu: "1000m"
-        lifecycle:
-          postStart:
-            exec:
-              command:
-              - /bin/sh
-              - -c
-              - |
-                curl -LO "https://dl.k8s.io/release/v1.28.0/bin/linux/amd64/kubectl" && \
-                chmod +x kubectl && \
-                mv kubectl /usr/local/bin/ || true
         volumeMounts:
         - name: jenkins-home
           mountPath: /var/jenkins_home
+        - name: docker-sock
+          mountPath: /var/run/docker.sock
       volumes:
       - name: jenkins-home
         persistentVolumeClaim:
           claimName: jenkins-pvc
+      - name: docker-sock
+        hostPath:
+          path: /var/run/docker.sock
+          type: Socket
 ---
 apiVersion: v1
 kind: Service
