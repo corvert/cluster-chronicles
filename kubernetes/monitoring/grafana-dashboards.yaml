@@ -1,0 +1,265 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards
+  namespace: monitoring
+data:
+  kubernetes-cluster.json: |
+    {
+      "title": "Cluster Performance Dashboard",
+      "uid": "k8s-cluster",
+      "tags": ["kubernetes", "cluster"],
+      "timezone": "browser",
+      "schemaVersion": 16,
+      "version": 0,
+      "refresh": "30s",
+      "panels": [
+        {
+          "id": 1,
+          "title": "Services Health Status",
+          "type": "stat",
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+          "targets": [
+            {
+              "expr": "count(up == 1)",
+              "legendFormat": "Healthy Services",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none"
+          }
+        },
+        {
+          "id": 2,
+          "title": "Total Scraped Services",
+          "type": "stat",
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+          "targets": [
+            {
+              "expr": "count(up)",
+              "legendFormat": "Total Services",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none"
+          }
+        },
+        {
+          "id": 3,
+          "title": "Service Availability Over Time",
+          "type": "graph",
+          "gridPos": {"h": 8, "w": 24, "x": 0, "y": 8},
+          "targets": [
+            {
+              "expr": "up",
+              "legendFormat": "{{job}} - {{instance}}",
+              "refId": "A"
+            }
+          ]
+        }
+      ]
+    }
+  kubernetes-pods.json: |
+    {
+      "title": "Pod and Container Dashboard",
+      "uid": "k8s-pods",
+      "tags": ["kubernetes", "pods"],
+      "timezone": "browser",
+      "schemaVersion": 16,
+      "version": 0,
+      "refresh": "30s",
+      "panels": [
+        {
+          "id": 1,
+          "title": "Backend Pod Process CPU",
+          "type": "graph",
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+          "targets": [
+            {
+              "expr": "rate(process_cpu_seconds_total[5m])",
+              "legendFormat": "CPU Usage",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "title": "Backend Pod Process Memory",
+          "type": "graph",
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+          "targets": [
+            {
+              "expr": "process_resident_memory_bytes / 1024 / 1024",
+              "legendFormat": "Memory (MB)",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "title": "Backend Pod Open File Descriptors",
+          "type": "graph",
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+          "targets": [
+            {
+              "expr": "process_open_fds",
+              "legendFormat": "Open FDs",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "title": "Python Garbage Collection",
+          "type": "graph",
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+          "targets": [
+            {
+              "expr": "rate(python_gc_collections_total[5m])",
+              "legendFormat": "GC Gen {{generation}}",
+              "refId": "A"
+            }
+          ]
+        }
+      ]
+    }
+  application-performance.json: |
+    {
+      "title": "Application Performance Dashboard",
+      "uid": "app-perf",
+      "tags": ["application", "backend"],
+      "timezone": "browser",
+      "schemaVersion": 16,
+      "version": 0,
+      "refresh": "30s",
+      "panels": [
+        {
+          "id": 1,
+          "title": "Request Rate",
+          "type": "graph",
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+          "targets": [
+            {
+              "expr": "rate(backend_requests_total[5m])",
+              "legendFormat": "{{method}} {{endpoint}} ({{status}})"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "title": "Total Requests",
+          "type": "stat",
+          "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+          "targets": [
+            {
+              "expr": "sum(backend_requests_total)",
+              "legendFormat": "Total"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "title": "Active Requests",
+          "type": "stat",
+          "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+          "targets": [
+            {
+              "expr": "backend_active_requests",
+              "legendFormat": "Active"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "title": "Request Duration (Avg)",
+          "type": "graph",
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+          "targets": [
+            {
+              "expr": "rate(backend_request_duration_seconds_sum[5m]) / rate(backend_request_duration_seconds_count[5m])",
+              "legendFormat": "{{method}} {{endpoint}}"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "title": "Backend CPU Usage",
+          "type": "gauge",
+          "gridPos": {"h": 8, "w": 8, "x": 0, "y": 8},
+          "targets": [
+            {
+              "expr": "backend_cpu_usage_percent",
+              "legendFormat": "CPU %"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "max": 100,
+              "min": 0,
+              "thresholds": {
+                "steps": [
+                  {"value": 0, "color": "green"},
+                  {"value": 70, "color": "yellow"},
+                  {"value": 90, "color": "red"}
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": 6,
+          "title": "Backend Memory Usage",
+          "type": "gauge",
+          "gridPos": {"h": 8, "w": 8, "x": 8, "y": 8},
+          "targets": [
+            {
+              "expr": "backend_memory_usage_percent",
+              "legendFormat": "Memory %"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "max": 100,
+              "min": 0,
+              "thresholds": {
+                "steps": [
+                  {"value": 0, "color": "green"},
+                  {"value": 70, "color": "yellow"},
+                  {"value": 90, "color": "red"}
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": 7,
+          "title": "Backend Disk Usage",
+          "type": "gauge",
+          "gridPos": {"h": 8, "w": 8, "x": 16, "y": 8},
+          "targets": [
+            {
+              "expr": "backend_disk_usage_percent",
+              "legendFormat": "Disk %"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "max": 100,
+              "min": 0,
+              "thresholds": {
+                "steps": [
+                  {"value": 0, "color": "green"},
+                  {"value": 70, "color": "yellow"},
+                  {"value": 90, "color": "red"}
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+
