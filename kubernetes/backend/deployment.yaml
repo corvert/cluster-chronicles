@@ -15,6 +15,10 @@ spec:
       labels:
         app: backend
         tier: api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "5000"
+        prometheus.io/path: "/prometheus/metrics"
     spec:
       containers:
       - name: backend
