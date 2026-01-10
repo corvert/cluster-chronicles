@@ -69,6 +69,8 @@ kubectl apply -f kubernetes/ingress/
 echo "Deploying monitoring stack..."
 kubectl apply -f kubernetes/monitoring/namespace.yaml
 kubectl apply -f kubernetes/monitoring/prometheus-rbac.yaml
+kubectl apply -f kubernetes/monitoring/alerts/prometheus-rules.yaml
+kubectl apply -f kubernetes/monitoring/alertmanager.yaml
 kubectl apply -f kubernetes/monitoring/grafana-datasources.yaml
 kubectl apply -f kubernetes/monitoring/grafana-dashboards-provider.yaml
 kubectl apply -f kubernetes/monitoring/grafana-dashboards.yaml
@@ -79,6 +81,7 @@ kubectl apply -f kubernetes/monitoring/grafana.yaml
 echo "Deploying EFK logging stack..."
 kubectl apply -f kubernetes/logging/namespace.yaml
 kubectl apply -f kubernetes/logging/elasticsearch.yaml
+kubectl apply -f kubernetes/logging/elasticsearch-exporter.yaml
 kubectl apply -f kubernetes/logging/fluent-bit-rbac.yaml
 kubectl apply -f kubernetes/logging/fluent-bit-configmap.yaml
 kubectl apply -f kubernetes/logging/fluent-bit-daemonset.yaml
