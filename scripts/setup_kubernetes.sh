@@ -67,8 +67,26 @@ kubectl apply -f kubernetes/ingress/
 
 # Deploy monitoring
 echo "Deploying monitoring stack..."
+kubectl apply -f kubernetes/monitoring/namespace.yaml
+kubectl apply -f kubernetes/monitoring/prometheus-rbac.yaml
+kubectl apply -f kubernetes/monitoring/grafana-datasources.yaml
+kubectl apply -f kubernetes/monitoring/grafana-dashboards-provider.yaml
+kubectl apply -f kubernetes/monitoring/grafana-dashboards.yaml
 kubectl apply -f kubernetes/monitoring/prometheus.yaml
 kubectl apply -f kubernetes/monitoring/grafana.yaml
+
+# Deploy logging (EFK stack)
+echo "Deploying EFK logging stack..."
+kubectl apply -f kubernetes/logging/namespace.yaml
+kubectl apply -f kubernetes/logging/elasticsearch.yaml
+kubectl apply -f kubernetes/logging/fluent-bit-rbac.yaml
+kubectl apply -f kubernetes/logging/fluent-bit-configmap.yaml
+kubectl apply -f kubernetes/logging/fluent-bit-daemonset.yaml
+kubectl apply -f kubernetes/logging/kibana.yaml
+
+echo "Deploying Kibana dashboards..."
+kubectl apply -f kubernetes/logging/kibana-dashboards-configmap.yaml
+kubectl apply -f kubernetes/logging/kibana-dashboard-import-job.yaml
 
 echo ""
 echo "=========================================="
@@ -94,6 +112,7 @@ echo "=========================================="
 echo "Minikube IP: $(minikube ip)"
 echo "Frontend:    http://$(minikube ip)"
 echo "Grafana:     http://$(minikube ip):30300"
+echo "Kibana:      http://$(minikube ip):30601"
 echo ""
 echo "To access via ingress, add to /etc/hosts:"
 echo "$(minikube ip) automation-alchemy.local"
