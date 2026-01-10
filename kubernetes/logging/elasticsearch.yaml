@@ -50,6 +50,13 @@ spec:
           value: "false"
         - name: xpack.security.enrollment.enabled
           value: "false"
+        # Disk watermark settings
+        - name: cluster.routing.allocation.disk.watermark.low
+          value: "85%"
+        - name: cluster.routing.allocation.disk.watermark.high
+          value: "90%"
+        - name: cluster.routing.allocation.disk.watermark.flood_stage
+          value: "95%"
         resources:
           requests:
             memory: "1Gi"

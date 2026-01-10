@@ -88,6 +88,13 @@ echo "Deploying Kibana dashboards..."
 kubectl apply -f kubernetes/logging/kibana-dashboards-configmap.yaml
 kubectl apply -f kubernetes/logging/kibana-dashboard-import-job.yaml
 
+echo "Waiting for Elasticsearch to be ready..."
+kubectl wait --for=condition=ready pod -l app=elasticsearch -n logging --timeout=300s || echo "Warning: Elasticsearch may not be ready yet"
+
+echo "Deploying log retention policies..."
+kubectl apply -f kubernetes/logging/elasticsearch-ilm-policy.yaml
+kubectl apply -f kubernetes/logging/elasticsearch-curator-cronjob.yaml
+
 echo ""
 echo "=========================================="
 echo "Waiting for deployments to be ready..."

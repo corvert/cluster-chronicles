@@ -1,0 +1,100 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: curator-config
+  namespace: logging
+data:
+  config.yml: |
+    client:
+      hosts:
+        - elasticsearch
+      port: 9200
+      url_prefix:
+      use_ssl: False
+      ssl_no_validate: False
+      timeout: 30
+      master_only: False
+    logging:
+      loglevel: INFO
+      logfile:
+      logformat: default
+  
+  actions.yml: |
+    actions:
+      1:
+        action: delete_indices
+        description: "Delete indices older than 30 days"
+        options:
+          ignore_empty_list: True
+          disable_action: False
+        filters:
+        - filtertype: pattern
+          kind: prefix
+          value: kubernetes-
+        - filtertype: age
+          source: name
+          direction: older
+          timestring: '%Y.%m.%d'
+          unit: days
+          unit_count: 30
+      2:
+        action: forcemerge
+        description: "Forcemerge indices older than 2 days"
+        options:
+          ignore_empty_list: True
+          disable_action: False
+          max_num_segments: 1
+        filters:
+        - filtertype: pattern
+          kind: prefix
+          value: kubernetes-
+        - filtertype: age
+          source: name
+          direction: older
+          timestring: '%Y.%m.%d'
+          unit: days
+          unit_count: 2
+        - filtertype: forcemerged
+          max_num_segments: 1
+          exclude: True
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: elasticsearch-curator
+  namespace: logging
+  labels:
+    app: elasticsearch-curator
+spec:
+  schedule: "0 2 * * *"  # Run daily at 2 AM
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: elasticsearch-curator
+        spec:
+          restartPolicy: OnFailure
+          containers:
+          - name: curator
+            image: bitnami/elasticsearch-curator:5.8.4
+            args:
+            - --config
+            - /etc/curator/config.yml
+            - /etc/curator/actions.yml
+            volumeMounts:
+            - name: curator-config
+              mountPath: /etc/curator
+            resources:
+              requests:
+                memory: "128Mi"
+                cpu: "100m"
+              limits:
+                memory: "256Mi"
+                cpu: "200m"
+          volumes:
+          - name: curator-config
+            configMap:
+              name: curator-config
