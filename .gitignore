@@ -55,4 +55,5 @@ ENV/
 
 # Build artifacts
 dist/
-build/
+build/monitoring/prometheus/k8s-token.txt
+*.txt
