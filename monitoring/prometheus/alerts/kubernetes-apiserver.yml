@@ -1,0 +1,23 @@
+groups:
+- name: kubernetes-apiserver-alerts
+  interval: 30s
+  rules:
+  - alert: KubernetesAPIDown
+    expr: up{job="kubernetes-apiserver"} == 0
+    for: 2m
+    labels:
+      severity: critical
+      component: kubernetes
+    annotations:
+      summary: "Kubernetes API Server is down"
+      description: "The Kubernetes API server at {{ $labels.instance }} has been unreachable for more than 2 minutes."
+      
+  - alert: KubernetesAPIServerHighLatency
+    expr: apiserver_request_duration_seconds_bucket{job="kubernetes-apiserver",verb!="WATCH"} > 1
+    for: 5m
+    labels:
+      severity: warning
+      component: kubernetes
+    annotations:
+      summary: "Kubernetes API Server high latency"
+      description: "API server response time is high for {{ $labels.verb }} requests."

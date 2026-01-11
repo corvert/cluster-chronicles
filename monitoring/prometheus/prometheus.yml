@@ -72,6 +72,18 @@ scrape_configs:
         labels:
           service: 'elasticsearch'
 
+  # Minikube Kubernetes API Server
+  - job_name: 'kubernetes-apiserver'
+    scheme: https
+    tls_config:
+      insecure_skip_verify: true
+    bearer_token_file: /etc/prometheus/k8s-token.txt
+    static_configs:
+      - targets: ['192.168.58.2:8443']
+        labels:
+          cluster: 'minikube'
+          component: 'apiserver'
+
   # Prometheus self-monitoring
   - job_name: 'prometheus'
     static_configs:
