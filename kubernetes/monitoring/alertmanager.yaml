@@ -114,31 +114,42 @@ spec:
       labels:
         app: alertmanager
     spec:
-      containers:
-      - name: alertmanager
-        image: prom/alertmanager:v0.27.0
+      initContainers:
+      - name: config-templater
+        image: bhgedigital/envsubst:latest
+        command: ['sh', '-c']
         args:
-        - '--config.file=/etc/alertmanager/alertmanager.yml'
-        - '--storage.path=/alertmanager'
+        - |
+          envsubst < /config-template/alertmanager.yml > /etc/alertmanager/alertmanager.yml
+          echo "Config file generated successfully"
+          cat /etc/alertmanager/alertmanager.yml
         env:
         - name: ALERT_EMAIL
           valueFrom:
             secretKeyRef:
               name: alertmanager-credentials
               key: alert-email
-              optional: true
         - name: ALERT_SMTP_PASSWORD
           valueFrom:
             secretKeyRef:
               name: alertmanager-credentials
               key: alert-smtp-password
-              optional: true
         - name: DISCORD_WEBHOOK_URL
           valueFrom:
             secretKeyRef:
               name: alertmanager-credentials
               key: discord-webhook-url
-              optional: true
+        volumeMounts:
+        - name: config-template
+          mountPath: /config-template
+        - name: config
+          mountPath: /etc/alertmanager
+      containers:
+      - name: alertmanager
+        image: prom/alertmanager:v0.27.0
+        args:
+        - '--config.file=/etc/alertmanager/alertmanager.yml'
+        - '--storage.path=/alertmanager'
         ports:
         - containerPort: 9093
           name: web
@@ -167,8 +178,10 @@ spec:
           initialDelaySeconds: 5
           periodSeconds: 5
       volumes:
-      - name: config
+      - name: config-template
         configMap:
           name: alertmanager-config
+      - name: config
+        emptyDir: {}
       - name: storage
         emptyDir: {}

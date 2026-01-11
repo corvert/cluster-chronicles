@@ -24,7 +24,7 @@ data:
       
       # Alert 66: Node available disk space falls below 20%
       - alert: NodeLowDiskSpace
-        expr: (node_filesystem_avail_bytes{mountpoint="/",fstype!="tmpfs"} / node_filesystem_size_bytes{mountpoint="/"}) * 100 < 20
+        expr: (node_filesystem_avail_bytes{mountpoint="/data",fstype!="tmpfs"} / node_filesystem_size_bytes{mountpoint="/data"}) * 100 < 20
         for: 5m
         labels:
           severity: critical
@@ -62,14 +62,17 @@ data:
       
       # Alert 69: Container memory usage exceeds 80% of its limit
       - alert: ContainerMemoryLimit
-        expr: (container_memory_usage_bytes{container!=""} / container_spec_memory_limit_bytes{container!=""}) * 100 > 80
+        expr: |
+          (kube_pod_container_resource_requests{resource="memory"} 
+          / 
+          kube_pod_container_resource_limits{resource="memory"}) * 100 > 80
         for: 5m
         labels:
           severity: warning
           component: container
         annotations:
-          summary: "Container {{ $labels.pod }}/{{ $labels.container }} high memory"
-          description: "Container using {{ printf \"%.2f\" $value }}% of its memory limit"
+          summary: "Container {{ $labels.namespace }}/{{ $labels.pod }}/{{ $labels.container }} approaching memory limit"
+          description: "Container memory requests are {{ printf \"%.2f\" $value }}% of limits"
       
       # Alert 70: Pod is in a pending state for more than 5 minutes
       - alert: PodPendingTooLong

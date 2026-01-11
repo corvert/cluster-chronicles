@@ -79,7 +79,8 @@ spec:
           restartPolicy: OnFailure
           containers:
           - name: curator
-            image: bitnami/elasticsearch-curator:5.8.4
+            image: untergeek/curator:8.0.16
+            command: ['curator']
             args:
             - --config
             - /etc/curator/config.yml

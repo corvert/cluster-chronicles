@@ -45,7 +45,6 @@ spec:
         - '--es.all'
         - '--es.indices'
         - '--es.indices_settings'
-        - '--es.cluster_settings'
         - '--es.shards'
         ports:
         - containerPort: 9114
