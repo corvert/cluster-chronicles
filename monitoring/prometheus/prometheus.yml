@@ -79,7 +79,7 @@ scrape_configs:
       insecure_skip_verify: true
     bearer_token_file: /etc/prometheus/k8s-token.txt
     static_configs:
-      - targets: ['192.168.58.2:8443']
+      - targets: ['192.168.49.2:8443']
         labels:
           cluster: 'minikube'
           component: 'apiserver'
