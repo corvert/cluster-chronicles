@@ -13,11 +13,11 @@ groups:
       description: "The Kubernetes API server at {{ $labels.instance }} has been unreachable for more than 2 minutes."
       
   - alert: KubernetesAPIServerHighLatency
-    expr: apiserver_request_duration_seconds_bucket{job="kubernetes-apiserver",verb!="WATCH"} > 1
+    expr: histogram_quantile(0.99, sum(rate(apiserver_request_duration_seconds_bucket{job="kubernetes-apiserver",verb!="WATCH"}[5m])) by (verb, le)) > 1
     for: 5m
     labels:
       severity: warning
       component: kubernetes
     annotations:
       summary: "Kubernetes API Server high latency"
-      description: "API server response time is high for {{ $labels.verb }} requests."
+      description: "99th percentile API server response time for {{ $labels.verb }} requests is {{ $value }}s (threshold: 1s)."

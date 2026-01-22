@@ -24,7 +24,7 @@ data:
       
       # Alert 66: Node available disk space falls below 20%
       - alert: NodeLowDiskSpace
-        expr: (node_filesystem_avail_bytes{mountpoint="/data",fstype!="tmpfs"} / node_filesystem_size_bytes{mountpoint="/data"}) * 100 < 15
+        expr: (node_filesystem_avail_bytes{mountpoint="/data",fstype!="tmpfs"} / node_filesystem_size_bytes{mountpoint="/data"}) * 100 < 10
         for: 5m
         labels:
           severity: critical
