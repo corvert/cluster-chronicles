@@ -122,11 +122,11 @@ data:
       
       # Alert 73: Fluent Bit log collection errors
       - alert: FluentBitOutputErrors
-        expr: rate(fluentbit_output_errors_total[5m]) > 0
+        expr: rate(fluentbit_output_retries_total[5m]) > 0.1
         for: 5m
         labels:
           severity: warning
           component: logging
         annotations:
           summary: "Fluent Bit experiencing output errors"
-          description: "Fluent Bit has {{ printf \"%.2f\" $value }} errors per second in last 5 minutes on {{ $labels.pod }}"
+          description: "Fluent Bit has {{ printf \"%.2f\" $value }} retries per second (output failures) on {{ $labels.name }}"
