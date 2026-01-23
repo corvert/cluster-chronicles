@@ -8,7 +8,7 @@ global:
 alerting:
   alertmanagers:
     - static_configs:
-        - targets: ['alertmanager:9093']
+        - targets: ['localhost:9093']
 
 rule_files:
   - '/etc/prometheus/alerts/*.yml'
@@ -79,7 +79,7 @@ scrape_configs:
       insecure_skip_verify: true
     bearer_token_file: /etc/prometheus/k8s-token.txt
     static_configs:
-      - targets: ['192.168.49.2:8443']
+      - targets: ['192.168.39.150:8443']
         labels:
           cluster: 'minikube'
           component: 'apiserver'
@@ -87,4 +87,4 @@ scrape_configs:
   # Prometheus self-monitoring
   - job_name: 'prometheus'
     static_configs:
-      - targets: ['localhost:9090']
+      - targets: ['localhost:9091']
