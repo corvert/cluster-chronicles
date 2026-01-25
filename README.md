@@ -8,7 +8,7 @@ A production-ready distributed web application infrastructure featuring both VM-
 
 ## 📋 Table of Contents
 
-- [Overview](#overview)
+- [Overview](##overview)
 - [Architecture](#architecture)
 - [Features](#features)
 - [Prerequisites](#prerequisites)
