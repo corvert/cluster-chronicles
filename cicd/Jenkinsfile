@@ -123,7 +123,7 @@ pipeline {
                         echo 'Building backend Docker image...'
                         sh '''
                             cd backend
-                            docker build -t app-server:${BUILD_VERSION} .
+                            docker build --no-cache -t app-server:${BUILD_VERSION} .
                             docker tag app-server:${BUILD_VERSION} app-server:latest
                             
                             # Scan with Trivy
@@ -138,7 +138,7 @@ pipeline {
                         echo 'Building frontend Docker image...'
                         sh '''
                             cd frontend
-                            docker build -t web-server:${BUILD_VERSION} .
+                            docker build --no-cache -t web-server:${BUILD_VERSION} .
                             docker tag web-server:${BUILD_VERSION} web-server:latest
                             
                             # Scan with Trivy
