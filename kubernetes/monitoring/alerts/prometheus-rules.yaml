@@ -112,18 +112,18 @@ data:
           elasticsearch_cluster_health_status{color="yellow"} == 1
           or
           elasticsearch_cluster_health_status{color="red"} == 1
-        for: 5m
+        for: 2m
         labels:
           severity: critical
           component: elasticsearch
         annotations:
           summary: "Elasticsearch cluster status is {{ $labels.color }}"
-          description: "Elasticsearch cluster health has been {{ $labels.color }} for more than 5 minutes"
+          description: "Elasticsearch cluster health has been {{ $labels.color }} for more than 2 minutes"
       
       # Alert 73: Fluent Bit log collection errors
       - alert: FluentBitOutputErrors
-        expr: rate(fluentbit_output_retries_total[5m]) > 0.1
-        for: 5m
+        expr: rate(fluentbit_output_retries_total[2m]) > 0.1
+        for: 2m
         labels:
           severity: warning
           component: logging
