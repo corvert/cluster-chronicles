@@ -275,7 +275,7 @@ ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519
 
 ```bash
 git clone https://gitea.kood.tech/orvetpriimagi/cluster-chronicles.git
-cd sherlock-logs
+cd cluster-chronicles
 ```
 
 ### Step 2: Configure Environment
