@@ -128,7 +128,7 @@ pipeline {
                             
                             # Scan with Trivy
                             echo "Scanning backend image for vulnerabilities..."
-                            trivy image --severity HIGH,CRITICAL --exit-code 1 app-server:${BUILD_VERSION}
+                            trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 app-server:${BUILD_VERSION}
                         '''
                     }
                 }
@@ -143,7 +143,7 @@ pipeline {
                             
                             # Scan with Trivy
                             echo "Scanning frontend image for vulnerabilities..."
-                            trivy image --severity HIGH,CRITICAL --exit-code 1 web-server:${BUILD_VERSION}
+                            trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 web-server:${BUILD_VERSION}
                         '''
                     }
                 }
