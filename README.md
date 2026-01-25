@@ -8,19 +8,19 @@ A production-ready distributed web application infrastructure featuring both VM-
 
 ## 📋 Table of Contents
 
-- [Overview](##overview)
+- [Overview](#overview)
 - [Architecture](#architecture)
 - [Features](#features)
 - [Prerequisites](#prerequisites)
 - [Quick Start](#quick-start)
 - [Kubernetes Deployment](#kubernetes-deployment)
 - [Manual Deployment](#manual-deployment)
-- [Access Points](#access-points)
-- [Monitoring & Alerting](#monitoring--alerting)
-- [Logging & Dashboards](#logging--dashboards)
+- [Access Points](#-access-points)
+- [Monitoring & Alerting](#monitoring-alerting)
+- [Logging & Dashboards](#logging-dashboards)
 - [CI/CD Pipeline](#cicd-pipeline)
-- [Security & RBAC](#security--rbac)
-- [Backup & Restore](#backup--restore)
+- [Security & RBAC](#security-rbac)
+- [Backup & Restore](#backup-restore)
 - [Horizontal Pod Autoscaling](#horizontal-pod-autoscaling)
 - [Troubleshooting](#troubleshooting)
 - [Project Structure](#project-structure)
@@ -29,7 +29,7 @@ A production-ready distributed web application infrastructure featuring both VM-
 - [Author](#author)
 
 ---
-
+<a id="overview"></a>
 ## 🎯 Overview
 
 This project implements a complete DevOps infrastructure that demonstrates:
@@ -49,7 +49,7 @@ This project implements a complete DevOps infrastructure that demonstrates:
 - **Persistent Storage**: PV/PVC for stateful applications
 
 ---
-
+<a id="architecture"></a>
 ## 🏗️ Architecture
 
 ### Dual Deployment Options
@@ -139,7 +139,7 @@ This project implements a complete DevOps infrastructure that demonstrates:
 | monitoring | monitoring | 192.168.56.17 | 4GB | 2 | Metrics & Logs |
 
 ---
-
+<a id="features"></a>
 ## ✨ Features
 
 ### Infrastructure
@@ -215,7 +215,7 @@ This project implements a complete DevOps infrastructure that demonstrates:
 - ✅ Persistent volume backups
 
 ---
-
+<a id="prerequisites"></a>
 ## 📦 Prerequisites
 
 ### Required Software
@@ -268,7 +268,7 @@ ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519
 ```
 
 ---
-
+<a id="quick-start"></a>
 ## 🚀 Quick Start
 
 ### Step 1: Clone Repository
@@ -346,7 +346,7 @@ curl http://192.168.56.17:9200/_cluster/health
 ```
 
 ---
-
+<a id="kubernetes-deployment"></a>
 ## ☸️ Kubernetes Deployment
 
 ### Step 1: Start Minikube
@@ -434,7 +434,7 @@ kubectl port-forward -n monitoring svc/prometheus 9090:9090
 ```
 
 ---
-
+<a id="manual-deployment"></a>
 ## 🔧 Manual Deployment
 
 If you prefer step-by-step deployment:
@@ -501,7 +501,7 @@ vagrant up app web1 web2 lb backup cicd monitoring
 ```
 
 ---
-
+<a id="access-points"></a>
 ## 🌐 Access Points
 
 ### Application
@@ -568,7 +568,7 @@ minikube ssh
 ```
 
 ---
-
+<a id="monitoring-alerting"></a>
 ## 📊 Monitoring & Alerting
 
 ### Dashboards
@@ -695,7 +695,7 @@ kubectl port-forward -n monitoring svc/prometheus 9090:9090
 ```
 
 ---
-
+<a id="logging-dashboards"></a>
 ## 📋 Logging & Dashboards
 
 ### EFK Stack (Elasticsearch + Fluent Bit + Kibana)
@@ -775,7 +775,7 @@ kubectl logs -n monitoring <pod-name>
 ```
 
 ---
-
+<a id="cicd-pipeline"></a>
 ## 🔄 CI/CD Pipeline
 
 ### Initial Setup (VM-Based)
@@ -953,7 +953,7 @@ kubectl rollout undo deployment/frontend
 ```
 
 ---
-
+<a id="security-rbac"></a>
 ## 🔐 Security & RBAC
 
 ### Role-Based Access Control (Kubernetes)
@@ -1091,7 +1091,7 @@ spec:
 - ✅ TLS/SSL for external endpoints
 
 ---
-
+<a id="backup-restore"></a>
 ## 💾 Backup & Restore
 
 ### VM-Based Backups
@@ -1151,7 +1151,7 @@ vagrant snapshot delete <snapshot-name>
 ```
 
 ---
-
+<a id="horizontal-pod-autoscaling"></a>
 ## 📈 Horizontal Pod Autoscaling
 
 ### HPA Configuration
@@ -1289,7 +1289,7 @@ kubectl get events --field-selector involvedObject.name=frontend-hpa --sort-by='
 ```
 
 ---
-
+<a id="troubleshooting"></a>
 ## 🔍 Troubleshooting
 
 ### Common Issues
@@ -1528,7 +1528,7 @@ docker stats
 ```
 
 ---
-
+<a id="project-structure"></a>
 ## 📁 Project Structure
 
 ```
@@ -1662,7 +1662,7 @@ sherlock-logs/
 ```
 
 ---
-
+<a id="cleanup"></a>
 ## 🧹 Cleanup
 
 ### Stop VMs
@@ -1706,7 +1706,7 @@ rm -rf .vagrant/ wireguard/
 ```
 
 ---
-
+<a id="support"></a>
 ## 🤝 Support
 
 ### Getting Help
@@ -1733,7 +1733,7 @@ rm -rf .vagrant/ wireguard/
 - [kubernetes/monitoring/alerts/README.md](kubernetes/monitoring/alerts/README.md) - Alert configuration guide
 
 ---
-
+<a id="author"></a>
 ## 👨‍💻 Author
 
 Orvet Priimägi
