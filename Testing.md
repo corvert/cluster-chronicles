@@ -1,5 +1,6 @@
 # Kubernetes Architecture
 
+
 ### 1. Student demonstrates understanding of key Kubernetes architecture components
 
 Student should be able to describe the roles of the API server, etcd, controller manager, scheduler, kubelet.
